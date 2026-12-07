@@ -91,6 +91,17 @@
   </div>
 </nav>
 
+<div id="scrubwrap">
+  <div class="scrub">
+    <span class="lab">WINDOW</span>
+    <span class="when" id="when">-<small id="season"></small></span>
+    <button class="btn" id="play">&#9654; Play</button>
+    <input type="range" id="slider" min="0" max="0" value="0" aria-label="Observation window">
+    <button class="btn" id="latest">Latest</button>
+    <button class="btn" id="event">Event · <span id="event-label">GLOF</span></button>
+  </div>
+</div>
+
 <main>
 
   <!-- WATCH-LIST -->
@@ -107,6 +118,17 @@
       was not visible — it does <b>not</b> mean safe.</div>
     <div id="watch-kpis" class="kpis"></div>
     <div class="grid two">
+      <div class="card"><h2>Can I trust this? <span class="r">held-out test on the 4 Oct 2023 outburst</span></h2>
+        <div class="body" id="trust"></div></div>
+      <div class="card"><h2>What the alert volume looks like <span class="r">all other lakes</span></h2>
+        <div class="table-wrap"><table id="volume"></table></div>
+        <div class="note tight" id="volume-note"></div></div>
+    </div>
+  </section>
+
+  <!-- WATCH SURFACE -->
+  <section id="tab-surface" class="tab">
+    <div class="grid board" style="grid-template-columns: 1fr minmax(380px, 560px)">
       <div class="card">
         <h2>Lake Risk Monitoring</h2>
 
@@ -138,9 +160,8 @@
         <div class="table-wrap"><table id="watch-table"></table></div>
       </div>
       <div class="card">
-        <h2>Lake detail <select id="lake-select"></select></h2>
-        <div id="lake-chart" class="chart tall"></div>
-        <div id="lake-meta" class="meta"></div>
+        <h2>Ranked watch-list <span class="r" id="rank-count"></span></h2>
+        <div class="table-wrap" style="max-height:540px"><table id="rank"></table></div>
       </div>
     </div>
   </section>
@@ -398,6 +419,9 @@
   <!-- MODELLING -->
   <section id="tab-model" class="tab">
     <div id="model-kpis" class="kpis"></div>
+    <div class="card"><h2>Model v2 vs v1 <span class="r">same data, same evaluation code</span></h2>
+      <div class="table-wrap"><table id="v2-table"></table></div>
+      <div class="note tight" id="v2-note"></div></div>
     <div class="grid two">
       <div class="card"><h2>Detector comparison</h2>
         <p class="hint">Run-up peak on South Lhonak (higher = sees the event) vs. false-alarm % on the other lakes (lower = calmer).</p>

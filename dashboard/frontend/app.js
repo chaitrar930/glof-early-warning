@@ -322,7 +322,7 @@ async function loadData() {
   plot("coverage-chart", [{
     type: "heatmap", y: lakes, x: SIGNALS.map((s) => SIGNAL_LABEL[s]).concat(["Observability"]),
     z: ov.lakes.map((r) => SIGNALS.map((s) => r[`${s}_coverage_pct`]).concat([Math.round(r.mean_observability * 100)])),
-    colorscale: "Blues", zmin: 0, zmax: 100, colorbar: { title: "%" },
+    colorscale: [[0, "#0d131b"], [1, "#4ff0a0"]], zmin: 0, zmax: 100, colorbar: { title: "%" },
     hovertemplate: "%{y}<br>%{x}: %{z}%<extra></extra>",
   }], { margin: { l: 140, r: 10, t: 10, b: 70 }, yaxis: { autorange: "reversed", tickfont: { size: 10 } } });
 
@@ -365,6 +365,22 @@ async function loadDataLake(lake) {
 }
 
 // ---------------- Modelling ----------------
+function v2table(rows) {
+  const el = document.getElementById("v2-table"), note = document.getElementById("v2-note");
+  if (!rows || rows.length < 2) { el.innerHTML = ""; note.textContent = "Run python run_pipeline.py to generate the v1 vs v2 comparison."; return; }
+  const [v1, v2] = rows;
+  const L = [["event_rank_40d", "South Lhonak rank among lakes, 40 d before burst (1 = highest)"], ["event_rank_180d", "... 180 d before burst"],
+    ["event_peak_runup_40d", "South Lhonak peak score, 40 d before burst"], ["lead_wk_watch", "lead time at Watch (weeks)"],
+    ["lead_wk_concern", "lead time at Concern (weeks)"], ["lead_wk_high", "lead time at High, sustained (weeks)"],
+    ["pct_control_windows_watch", "calm-lake windows at or above Watch (%)"], ["pct_control_windows_concern", "calm-lake windows at or above Concern (%)"],
+    ["pct_control_windows_high", "calm-lake windows at or above High (%)"], ["false_alarms_per_lake_year_concern", "false alarms per lake-year (Concern)"],
+    ["mean_share_lakes_concern_2019_2020", "share of lakes at Concern in 2019-2020 (common-mode artefact)"]];
+  const f = (v) => (v === null || v === undefined || v === "" ? "never" : v);
+  el.innerHTML = "<thead><tr><th>Metric</th><th>v1</th><th>v2</th></tr></thead><tbody>" +
+    L.map(([k, t]) => `<tr><td>${t}</td><td>${f(v1[k])}</td><td><b>${f(v2[k])}</b></td></tr>`).join("") + "</tbody>";
+  note.textContent = "v2 keeps v1's per-signal detectors and changes the fusion: peer-relative scores, corroboration, annual-signal cap, budget calibration. One confirmed outburst cannot prove predictive skill; see models/MODEL_V2_NOTE.md.";
+}
+
 async function loadModel() {
   const m = await api("/api/model");
   const c = m.config, bc = m.band_counts;
@@ -375,10 +391,11 @@ async function loadModel() {
     ...Object.entries(bc).map(([b, n]) => [`${(100 * n / total).toFixed(1)}%`, `${BAND_LABEL[b]} windows`]),
   ]);
 
+  v2table(m.v1_vs_v2);
   const det = m.detector_comparison;
   plot("detector-chart", [
     { x: det.map((r) => r.detector), y: det.map((r) => r.peak_runup_southlhonak), type: "bar", name: "peak run-up (South Lhonak)",
-      marker: { color: det.map((r) => r.detector === c.detector ? css("--accent") : "#9fb3e0") }, text: det.map((r) => r.peak_runup_southlhonak), textposition: "outside" },
+      marker: { color: det.map((r) => r.detector === c.detector ? css("--accent") : "#5b8cff") }, text: det.map((r) => r.peak_runup_southlhonak), textposition: "outside" },
     { x: det.map((r) => r.detector), y: det.map((r) => r.false_alarm_pct_other_lakes), type: "scatter", mode: "lines+markers+text",
       name: "false-alarm % (other lakes)", yaxis: "y2", line: { color: css("--high") }, text: det.map((r) => `${r.false_alarm_pct_other_lakes}%`), textposition: "top center" },
   ], { yaxis: { title: "peak run-up", range: [0, 1.1], gridcolor: css("--line") },
@@ -388,7 +405,7 @@ async function loadModel() {
   plot("ablation-chart", [{
     y: ab.map((r) => r.config.replace("drop_", "drop ").replace("all_signals", "all signals")), x: ab.map((r) => r.peak_runup),
     type: "bar", orientation: "h", text: ab.map((r) => r.peak_runup), textposition: "outside",
-    marker: { color: ab.map((r) => r.config === "all_signals" ? css("--accent") : "#9fb3e0") },
+    marker: { color: ab.map((r) => r.config === "all_signals" ? css("--accent") : "#5b8cff") },
   }], { xaxis: { range: [0, 1], title: "peak run-up", gridcolor: css("--line") }, margin: { l: 170, r: 30, t: 10, b: 45 } });
 
   const h = m.risk_histogram, mids = h.edges.slice(0, -1).map((e, i) => (e + h.edges[i + 1]) / 2);
@@ -407,7 +424,7 @@ async function loadModel() {
     { margin: { l: 120, r: 20, t: 10, b: 40 }, xaxis: { title: "assessed windows naming this driver", gridcolor: css("--line") } });
 
   plot("weights-chart", [{ x: Object.keys(c.weights).map((k) => SIGNAL_LABEL[k]), y: Object.values(c.weights), type: "bar",
-    marker: { color: "#00897b" }, text: Object.values(c.weights), textposition: "outside" }],
+    marker: { color: "#4ff0a0" }, text: Object.values(c.weights), textposition: "outside" }],
     { yaxis: { range: [0, 0.4], title: "weight", gridcolor: css("--line") }, margin: { l: 55, r: 10, t: 10, b: 40 } });
   document.getElementById("config").innerHTML =
     `Isolation Forest: <b>${c.if_params.n_estimators}</b> trees, max_samples <b>${c.if_params.max_samples}</b>, contamination <b>${c.if_params.contamination}</b> · ` +
@@ -479,7 +496,7 @@ async function loadEval() {
 
   const ctrl = lk.unseen_lake.filter((x) => x.role === "control"), ev = lk.unseen_lake.find((x) => x.role === "event");
   plot("unseen-chart", [{ x: ctrl.map((x) => x.lake), y: ctrl.map((x) => x.pct_windows_concern_unseen), type: "bar",
-    marker: { color: "#9fb3e0" }, text: ctrl.map((x) => `${x.pct_windows_concern_unseen}%`), textposition: "outside", name: "control lakes" }],
+    marker: { color: "#5b8cff" }, text: ctrl.map((x) => `${x.pct_windows_concern_unseen}%`), textposition: "outside", name: "control lakes" }],
     { yaxis: { title: "% windows ≥ Concern (held out)", gridcolor: css("--line") }, showlegend: false,
       annotations: [{ xref: "paper", yref: "paper", x: 1, y: 1, xanchor: "right", showarrow: false,
         text: `<b>${ev.lake}</b> (event, held out): peak pre-burst risk <b>${ev.peak_preburst_risk_unseen}</b>` }] });
