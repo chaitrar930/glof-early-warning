@@ -10,12 +10,14 @@ screen can always be traced back to the stage that wrote it.
 """
 import json, os, subprocess, sys, tempfile, threading, time
 import xml.etree.ElementTree as ET
-
+import csv
 import numpy as np
 import pandas as pd
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from pathlib import Path
+from fastapi import HTTPException
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DATA = os.path.join(ROOT, "data")
@@ -30,6 +32,149 @@ BANDS = ["high", "concern", "watch", "ok", "cannot_assess"]
 
 app = FastAPI(title="GEWS Watch Console API", version="2.1.0")
 
+
+# GLOFNet — Data Quality API
+
+# GLOFNet Phase 6 — paste after the FastAPI app declaration, before static mounts.
+import inspect as event_inspect
+import json as event_json
+import os as event_os
+from pathlib import Path as EventPath
+from fastapi import HTTPException as EventHTTPException
+from pydantic import BaseModel as EventBaseModel, Field as EventField
+from starlette.concurrency import run_in_threadpool as event_threadpool
+
+if __package__:
+    from .research_events import EventStore, EventNotFound
+else:
+    from research_events import EventStore, EventNotFound
+
+
+def research_store():
+    default = EventPath(__file__).resolve().parents[2] / 'runtime' / 'research_events.sqlite3'
+    return EventStore(event_os.environ.get('GLOFNET_EVENTS_DB', str(default)))
+
+
+class EventReview(EventBaseModel):
+    note: str = EventField(default='', max_length=1000)
+
+
+@app.get('/api/events', tags=['Research Events'])
+def get_research_events():
+    rows = research_store().list_events()
+    return {'events': rows, 'summary': {
+        'total': len(rows),
+        'pending': sum(r['status'] == 'pending' for r in rows),
+        'acknowledged': sum(r['status'] == 'acknowledged' for r in rows),
+        'high': sum(r['band'] == 'high' for r in rows),
+        'concern': sum(r['band'] == 'concern' for r in rows),
+    }}
+
+
+@app.post('/api/events/sync', tags=['Research Events'])
+async def sync_research_events():
+    # Reuse the existing watchlist handler from main.py (as in Phase 5).
+    if event_inspect.iscoroutinefunction(watchlist):
+        rows = await watchlist()
+    else:
+        rows = await event_threadpool(watchlist)
+    if hasattr(rows, 'body'):
+        rows = event_json.loads(rows.body)
+    try:
+        return await event_threadpool(research_store().sync, rows)
+    except ValueError as exc:
+        raise EventHTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post('/api/events/{event_id}/acknowledge', tags=['Research Events'])
+def acknowledge_research_event(event_id: int, review: EventReview):
+    try:
+        return research_store().acknowledge(event_id, review.note)
+    except EventNotFound as exc:
+        raise EventHTTPException(status_code=404, detail='Research event not found') from exc
+
+
+@app.get('/api/events/{event_id}/audit', tags=['Research Events'])
+def research_event_audit(event_id: int):
+    try:
+        return research_store().audit(event_id)
+    except EventNotFound as exc:
+        raise EventHTTPException(status_code=404, detail='Research event not found') from exc
+
+
+import inspect
+import json
+from fastapi import HTTPException
+
+if __package__:
+    from .data_quality import build_quality_report
+else:
+    from data_quality import build_quality_report
+
+
+@app.get("/api/quality", tags=["Data Quality"])
+async def get_data_quality():
+
+    async def payload(handler):
+
+        result = handler()
+
+        if inspect.isawaitable(result):
+            result = await result
+
+        if hasattr(result, "body"):
+            result = json.loads(result.body)
+
+        return result
+
+    try:
+
+        assessments = await payload(watchlist)
+
+        coordinates = await payload(
+            get_lake_coordinates
+        )
+
+        model_summary = await payload(summary)
+
+        return build_quality_report(
+            assessments,
+            coordinates,
+            model_summary["thresholds"]
+        )
+
+    except (ValueError, TypeError, KeyError) as exc:
+
+        raise HTTPException(
+            status_code=422,
+            detail=f"Quality report unavailable: {exc}"
+        ) from exc
+
+# GLOFNet - Geographic Lake Coordinates API
+@app.get("/map.js", include_in_schema=False)
+def serve_map_js():
+    frontend = Path(__file__).resolve().parents[1] / "frontend"
+
+    return FileResponse(
+        frontend / "map.js",
+        media_type="application/javascript"
+    )
+
+@app.get("/api/coordinates")
+def get_lake_coordinates():
+
+    root = Path(__file__).resolve().parents[2]
+
+    csv_path = root / "data" / "lake_coordinates.csv"
+
+    if not csv_path.exists():
+        raise HTTPException(
+            status_code=404,
+            detail="Lake coordinates dataset not found"
+        )
+
+    with open(csv_path, encoding="utf-8-sig", newline="") as file:
+        return list(csv.DictReader(file))
 
 # ---------- helpers ----------
 

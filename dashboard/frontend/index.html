@@ -1,35 +1,94 @@
+
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>GEWS | GLOF Triage Board</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Cpath d=%27M1 13l5-9 3 5 2-3 4 7z%27 fill=%27%234ff0a0%27/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="styles.css">
+  <meta name="description" content="GLOFNet Glacial Risk Intelligence Platform">
+  <title>GLOFNet | Glacial Risk Intelligence</title>
+  <link rel="stylesheet" href="/styles.css?v=6">
   <script src="/vendor/plotly.min.js"></script>
+  <link
+  rel="stylesheet"
+  href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 </head>
 <body>
+
 <header>
-  <h1>GLOF <i>//</i> TRIAGE BOARD</h1>
-  <p class="sub">Which lakes need a human look this window, and why. <span id="h-n">42</span> lakes · one unsupervised model per lake ·
-    a flag needs the lake to stand out from its own history and from its peers.</p>
-  <div class="chips" id="chips"></div>
-  <div class="refresh">
-    <button class="btn" id="refresh" title="Fetch the newest finished windows for every lake, re-score and re-evaluate (takes several minutes)">&#8635; Refresh data</button>
-    <span id="refresh-status" class="hint"></span>
+  <div class="brand">
+    <div class="brand-logo">G</div>
+    <div>
+      <h1>GLOF<span>Net</span></h1>
+      <span class="sub">Glacial Risk Intelligence Platform</span>
+    </div>
   </div>
-  <div class="banner"><b>DECISION SUPPORT ONLY.</b> This system never issues a public alert. Where it cannot see a lake it reports
-    <i>cannot assess</i>, which is not the same as safe, and abstaining lakes are drawn hatched grey. A score says how unusual a window is
-    against that lake's own 2017-2024 history; it is <b>not a flood probability</b>.</div>
+
+  <div class="header-right">
+    <span class="research-badge">● Research Mode</span>
+    <div id="versions" class="versions"></div>
+  </div>
 </header>
 
 <nav id="tabs">
-  <button data-tab="board" class="active">Triage board</button>
-  <button data-tab="surface">Watch surface</button>
-  <button data-tab="data">Data</button>
-  <button data-tab="model">Modelling</button>
-  <button data-tab="eval">Evaluation</button>
-  <button data-tab="tests">Testing</button>
+  <div class="nav-heading">WORKSPACE</div>
+
+  <button data-tab="watch" class="active">
+    <span class="nav-icon">◈</span>
+    Risk Overview
+  </button>
+
+  <button data-tab="map">
+  <span class="nav-icon">⌖</span>
+  Geospatial Risk Map
+</button>
+
+  <button data-tab="analytics">
+  <span class="nav-icon">▥</span>
+  Risk Analytics
+</button>
+
+  <button data-tab="data">
+    <span class="nav-icon">▤</span>
+    Data Intelligence
+  </button>
+
+  <button data-tab="quality">
+  <span class="nav-icon">✓</span>
+  Data Quality
+</button>
+
+<button data-tab="events">
+  <span class="nav-icon">◉</span>
+  Research Events
+</button>
+
+  <div class="nav-heading">ARTIFICIAL INTELLIGENCE</div>
+
+  <button data-tab="model">
+    <span class="nav-icon">◎</span>
+    Model Insights
+  </button>
+
+  <button data-tab="eval">
+    <span class="nav-icon">▥</span>
+    Model Evaluation
+  </button>
+
+  <div class="nav-heading">INFRASTRUCTURE</div>
+
+  <button data-tab="tests">
+    <span class="nav-icon">⚙</span>
+    System Health
+  </button>
+
+  <div class="sidebar-footer">
+    <strong>GLOFNet v1.0</strong>
+    <p>Environmental Intelligence</p>
+    <p>Decision support only</p>
+  </div>
 </nav>
 
 <div id="scrubwrap">
@@ -44,47 +103,20 @@
 </div>
 
 <main>
-  <!-- TRIAGE BOARD -->
-  <section id="tab-board" class="tab active">
-    <div class="kpis" id="board-kpis"></div>
-    <div class="grid board">
-      <div class="card">
-        <h2>Attention queue <span class="r" id="q-count"></span></h2>
-        <div class="q-legend">Bar: 0-100 % risk · blue tick = fleet median · grey ticks = Watch / Concern / High lines</div>
-        <div class="queue" id="queue"></div>
-        <div class="sect">Selected lake</div>
-        <div id="lakecard"></div>
-        <div class="sect">Not in the queue</div>
-        <div class="body" id="sidegroups"></div>
-      </div>
-      <div class="card">
-        <h2>Every lake, every window
-          <span class="seg" id="modes">
-            <button class="btn sm on" data-mode="triage">Triage</button>
-            <button class="btn sm" data-mode="risk">Risk</button>
-            <button class="btn sm" data-mode="peers">Vs peers</button>
-          </span></h2>
-        <div class="note tight">Top strip: share of assessed lakes at or above Concern (teal = regional or seasonal window, discounted). Click any cell to jump to that lake and window.</div>
-        <div class="hm-wrap"><canvas id="heat"></canvas></div>
-        <div class="legend" id="heat-legend"></div>
-      </div>
-    </div>
 
-    <div class="card" id="workbench">
-      <h2>Lake workbench <span class="r">click a queue card, a heatmap cell or a chip to open a lake</span></h2>
-      <div class="wb">
-        <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline">
-          <div><b id="wb-name" style="font:700 17px var(--mono)"></b> <span id="wb-pill"></span></div>
-          <span class="meta" id="wb-meta"></span>
-        </div>
-        <div class="tt" id="wb-tip">risk vs the fleet median (blue dotted) · hover for a window, click to move the scrubber</div>
-        <canvas id="wb-risk" height="250"></canvas>
-      </div>
-      <div class="sigchips" id="sigchips"></div>
-      <div class="wb" style="padding-top:0"><canvas id="wb-sig" height="110"></canvas></div>
-      <div class="wbfoot" id="wbfoot"></div>
-    </div>
-
+  <!-- WATCH-LIST -->
+  <section id="tab-watch" class="tab active">
+    <div class="page-heading">
+  <div>
+    <div class="eyebrow">ENVIRONMENTAL INTELLIGENCE</div>
+    <h2>Glacial Risk Overview</h2>
+    <p>Satellite-derived observations and machine learning assessments of Himalayan glacial lakes.</p>
+  </div>
+  <span class="page-tag">Research Dashboard</span>
+</div>
+    <div class="notice">This system never issues a public alert. <b>Cannot assess</b> means the lake
+      was not visible — it does <b>not</b> mean safe.</div>
+    <div id="watch-kpis" class="kpis"></div>
     <div class="grid two">
       <div class="card"><h2>Can I trust this? <span class="r">held-out test on the 4 Oct 2023 outburst</span></h2>
         <div class="body" id="trust"></div></div>
@@ -98,13 +130,34 @@
   <section id="tab-surface" class="tab">
     <div class="grid board" style="grid-template-columns: 1fr minmax(380px, 560px)">
       <div class="card">
-        <h2>Watch surface <span class="r legend" id="surf-legend"></span></h2>
-        <div class="surf">
-          <div class="hud">ASSESSMENT WINDOW<strong id="surf-when">-</strong></div>
-          <canvas id="surf"></canvas>
-          <div class="tip" id="surf-tip"></div>
-        </div>
-        <div class="note tight">Column height is the risk score. Drag to rotate. Lakes sit at their seed coordinates (west to east, north at the back); a lake with no coordinates on file is placed beside its region.</div>
+        <h2>Lake Risk Monitoring</h2>
+
+<div class="watch-toolbar">
+
+  <input
+    type="search"
+    id="watch-search"
+    placeholder="Search lake name..."
+    aria-label="Search lake name"
+  >
+
+  <select id="watch-filter" aria-label="Filter risk status">
+    <option value="all">All risk levels</option>
+    <option value="high">High</option>
+    <option value="concern">Concern</option>
+    <option value="watch">Watch</option>
+    <option value="ok">Low</option>
+    <option value="cannot_assess">Cannot assess</option>
+  </select>
+
+  <button id="export-watch" class="primary-btn">
+    Export CSV
+  </button>
+
+</div>
+
+<div id="watch-count" class="result-count"></div>
+        <div class="table-wrap"><table id="watch-table"></table></div>
       </div>
       <div class="card">
         <h2>Ranked watch-list <span class="r" id="rank-count"></span></h2>
@@ -112,6 +165,235 @@
       </div>
     </div>
   </section>
+
+
+<!-- GEOSPATIAL RISK MAP -->
+
+<section id="tab-map" class="tab">
+
+  <div class="page-heading">
+    <div>
+      <div class="eyebrow">GEOSPATIAL INTELLIGENCE</div>
+      <h2>Glacial Lake Risk Explorer</h2>
+      <p>Explore geographic locations and historical lake assessments.</p>
+    </div>
+    <span class="page-tag">Satellite Monitoring</span>
+  </div>
+
+  <div class="notice">
+    Research assessments only. Risk scores are not flood
+    probabilities. Observation dates may vary between lakes.
+  </div>
+
+  <div id="map-kpis" class="kpis"></div>
+
+  <div class="card">
+
+    <h2>Himalayan Lake Monitoring Map</h2>
+
+    <div class="watch-toolbar">
+
+      <input
+        id="map-search"
+        type="search"
+        placeholder="Search lake..."
+      >
+
+      <select id="map-filter">
+        <option value="all">All risk levels</option>
+        <option value="high">High</option>
+        <option value="concern">Concern</option>
+        <option value="watch">Watch</option>
+        <option value="ok">Low</option>
+        <option value="cannot_assess">Cannot assess</option>
+      </select>
+
+      <button id="map-reset" class="primary-btn">
+        Reset View
+      </button>
+
+    </div>
+
+    <div id="map-count" class="result-count"></div>
+
+    <<div id="risk-map" style="height: 520px; width: 100%;"></div>
+
+    <div class="map-legend">
+      <span><i class="dot high"></i> High</span>
+      <span><i class="dot concern"></i> Concern</span>
+      <span><i class="dot watch"></i> Watch</span>
+      <span><i class="dot ok"></i> Low</span>
+      <span><i class="dot unknown"></i> Cannot assess</span>
+    </div>
+
+  </div>
+
+  <div class="grid two">
+
+    <div class="card">
+      <h2>Selected Lake Assessment</h2>
+
+      <div id="map-lake-detail" class="meta">
+        Select a lake marker on the map.
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Historical Risk Trend</h2>
+      <div id="map-history" class="chart"></div>
+    </div>
+
+  </div>
+
+</section>
+
+
+
+<!-- GLOFNET RISK ANALYTICS -->
+
+<section id="tab-analytics" class="tab">
+
+  <div class="page-heading">
+    <div>
+      <div class="eyebrow">ANALYTICAL INTELLIGENCE</div>
+      <h2>Risk Analytics Dashboard</h2>
+      <p>
+        Analyse glacial lake assessments, anomaly
+        drivers and observation quality.
+      </p>
+    </div>
+
+    <button id="refresh-analytics" class="primary-btn">
+      Refresh Analytics
+    </button>
+  </div>
+
+  <div class="notice">
+    Research assessments only. Risk scores are not flood
+    probabilities. Observation dates may differ between lakes.
+  </div>
+
+  <div id="analytics-kpis" class="kpis"></div>
+
+  <div class="grid two">
+
+    <div class="card">
+      <h2>Lake Risk Distribution</h2>
+      <div id="analytics-distribution" class="chart"></div>
+    </div>
+
+    <div class="card">
+      <h2>Top 10 Assessed Lakes</h2>
+      <div id="analytics-ranking" class="chart"></div>
+    </div>
+
+  </div>
+
+  <div class="grid two">
+
+    <div class="card">
+      <h2>Reported Risk Drivers</h2>
+      <p class="hint">
+        Frequency of anomaly drivers across assessed lakes.
+      </p>
+      <div id="analytics-drivers" class="chart"></div>
+    </div>
+
+    <div class="card">
+      <h2>Observability vs Risk Score</h2>
+      <div id="analytics-visibility" class="chart"></div>
+    </div>
+
+  </div>
+
+  <div class="card">
+
+    <h2>Observation Freshness</h2>
+
+    <p class="hint">
+      Observation age relative to the newest available
+      watch-list observation.
+    </p>
+
+    <div id="analytics-reference" class="meta"></div>
+
+    <div class="table-wrap">
+      <table id="analytics-freshness"></table>
+    </div>
+
+  </div>
+
+</section>
+
+<!-- GLOFNET DATA QUALITY -->
+<section id="tab-quality" class="tab">
+  <div class="page-heading">
+    <div>
+      <div class="eyebrow">DATA ENGINEERING</div>
+      <h2>Data Quality Dashboard</h2>
+      <p>Validate the latest lake assessments and geographic reference data.</p>
+    </div>
+    <div class="watch-toolbar">
+      <button id="quality-run" class="primary-btn">Run Validation</button>
+      <button id="quality-download" class="primary-btn" disabled>Export JSON</button>
+    </div>
+  </div>
+  <div class="notice">The quality score is a validation pass rate, not model accuracy or flood probability. A cannot-assess record can be valid data.</div>
+  <div id="quality-status" class="meta" role="status" aria-live="polite">Open this tab to generate a report.</div>
+  <div id="quality-kpis" class="kpis"></div>
+  <div class="card">
+    <h2>Validation Outcomes by Dataset</h2>
+    <div id="quality-chart" class="chart"></div>
+  </div>
+  <div class="card">
+    <h2>Validation Rule Summary</h2>
+    <div class="table-wrap"><table id="quality-checks"></table></div>
+  </div>
+  <div class="card">
+    <h2>Issues Requiring Review</h2>
+    <div class="watch-toolbar">
+      <select id="quality-filter" aria-label="Filter validation issues">
+        <option value="all">All issues</option>
+        <option value="error">Errors</option>
+        <option value="warning">Warnings</option>
+      </select>
+    </div>
+    <div id="quality-count" class="result-count"></div>
+    <div class="table-wrap"><table id="quality-issues"></table></div>
+  </div>
+</section>
+
+
+<!-- GLOFNet Research Events -->
+<section id="tab-events" class="tab">
+  <div class="page-heading"><div><div class="eyebrow">RESEARCH OPERATIONS</div><h2>Research Event Register</h2><p>Review and track stored High and Concern assessments.</p></div></div>
+  <div class="notice">Internal research only. Not a public warning system. Events are historical assessment records, not live alerts. Acknowledgement indicates review, not safety. The same lake can have multiple observation events.</div>
+  <div id="event-kpis" class="kpis"></div>
+  <div class="card">
+    <h2>Event register</h2>
+    <div class="watch-toolbar">
+      <button id="event-sync" class="primary-btn">Import watch-list events</button>
+      <button id="event-refresh" class="primary-btn">Refresh</button>
+      <button id="event-export" class="primary-btn">Export CSV</button>
+    </div>
+    <div id="event-status" class="meta" role="status"></div>
+    <div class="watch-toolbar">
+      <input id="event-search" type="search" placeholder="Search lake..." aria-label="Search lake">
+      <select id="event-band" aria-label="Risk band"><option value="all">All bands</option><option value="high">High</option><option value="concern">Concern</option></select>
+      <select id="event-review" aria-label="Review status"><option value="all">All review statuses</option><option value="pending">Pending</option><option value="acknowledged">Acknowledged</option></select>
+    </div>
+    <div id="event-count" class="result-count"></div>
+    <div class="table-wrap"><table id="event-table"></table></div>
+  </div>
+  <div class="card">
+    <h2>Selected event and audit history</h2>
+    <div id="event-detail" class="meta">Select a row to review its details.</div>
+    <label for="event-note">Optional review note (stored locally)</label>
+    <textarea id="event-note" maxlength="1000" rows="3" placeholder="Record your assessment review..." disabled></textarea>
+    <div class="actions"><button id="event-ack" disabled>Acknowledge selected event</button></div>
+    <div class="table-wrap short"><table id="event-audit"></table></div>
+  </div>
+</section>
 
   <!-- DATA -->
   <section id="tab-data" class="tab">
@@ -207,7 +489,8 @@
   </section>
 </main>
 
-<script src="board.js"></script>
-<script src="app.js"></script>
+<script src="/map.js?v=3"></script>
+<script src="/app.js?v=6"></script>
+
 </body>
 </html>

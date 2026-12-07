@@ -1,325 +1,224 @@
-# GEWS — Glacial Early Warning System
-
-## Overview
-
-The **Glacial Early Warning System (GEWS)** is a satellite-based decision-support system designed to study and monitor glacial lakes in the Indian Himalaya for potential Glacial Lake Outburst Floods (GLOFs).
-
-Glacial Lake Outburst Floods occur when water stored in a glacial lake is suddenly released, potentially causing severe downstream flooding and damage to communities, infrastructure, and ecosystems.
-
-GEWS combines satellite-derived environmental indicators into a fused risk score and presents the results through an interactive watch console. The system supports historical risk analysis, lake prioritisation, and assessment of satellite data availability.
-
-The project focuses on two important questions:
-
-- Can satellite-derived indicators identify periods of elevated glacial lake risk?
-- How can multiple satellite sensors improve lake monitoring when some observations are unavailable?
-
-## Key Features
-
-- **Triage Board:** Sorts every lake into High, Concern, Watch, Regional (discounted), Cannot assess or Clear for the selected 10-day window, with an attention queue that says which lakes need a human look and why.
-- **Every Lake, Every Window Heatmap:** All 42 lakes across all windows in one view, switchable between triage tier, risk, and difference from the fleet median.
-- **Interactive 3D Watch Surface:** Visualises glacial lakes as columns whose heights represent their fused risk scores for a selected time window.
-- **Time-Series Analysis:** Explores historical risk scores across multiple observation windows from 2017 to 2024.
-- **Ranked Watch List:** Orders lakes by their current assessed risk and displays severity indicators, status labels, and recent risk trends.
-- **Lake-Level Analysis:** Displays historical risk scores, risk thresholds, and periods when the system could not assess a lake.
-- **Multi-Sensor Monitoring:** Incorporates optical, Synthetic Aperture Radar (SAR), surface velocity, thermal, and terrain-related indicators.
-- **Data Observability:** Shows the availability and contribution of different sensor types to lake assessment.
-- **Event Analysis:** Supports examination of the South Lhonak Lake outburst on 4 October 2023.
-- **Abstention-Aware Visualisation:** Explicitly distinguishes lakes that cannot be assessed from lakes with low assessed risk.
-- **Pipeline Tabs:** Data, Modelling, Evaluation and Testing tabs show the stages behind every number, and can re-run the evaluation and the test suite from the browser.
-- **Works Offline:** Plotly is served from the installed `plotly` package, so the console needs no internet connection once installed.
-
-## System Architecture
-
-The console is a small FastAPI backend that reads the committed pipeline outputs and serves them as JSON, plus a plain HTML, CSS and JavaScript frontend. There is no frontend build step and no separate frontend server.
-
-| Component | Purpose |
-|---|---|
-| `data/` | One tidy CSV of satellite measurements per lake (42 lakes, 10-day windows) |
-| `models/` | Isolation Forest scoring; writes `models/outputs/` |
-| `evaluation/` | Lead-time, false-alarm, leak and unseen-lake tests; writes `evaluation/outputs/` |
-| `dashboard/backend/main.py` | FastAPI JSON API (`/api/board`, `/api/evaluation`, ...) over the outputs above |
-| `dashboard/frontend/` | `index.html`, `styles.css`, `board.js` (triage board and watch surface), `app.js` (pipeline tabs) |
-| `collect/` | Data updater: fetches new finished windows from the satellite archives and merges them into `data/lake_data/` |
-| `run_pipeline.py` | Runs data, model and evaluation stages end to end (`--update` adds the fetch step) |
-
-The backend never recomputes model scores. Every number on screen traces back to the stage that wrote it.
-
-## Dataset and Study Period
-
-The current data cube contains **42 glacial lakes across 360 ten-day observation windows**, starting 1 January 2017. Satellite readings run to 28 September 2026; later windows are empty and are reported as *cannot assess*. The model learns each lake's normal behaviour from 2017-2024 and scores every window against it.
-
-The data includes:
-
-- Fused risk scores and assessment status.
-- Optical and SAR-derived lake-area indicators.
-- Surface velocity trends and acceleration.
-- Thermal indicators.
-- SAR backscatter changes.
-- Terrain and slope-related indicators.
-- Sensor observability and reasons for unavailable assessments.
-- Lake coordinates, provenance information, and potential glacial lake identification flags.
-
-### Data Sources
-
-The study uses satellite and geospatial datasets accessed through the following sources:
-
-- **Sentinel-2 Level-2A:** Optical satellite observations.
-- **Sentinel-1 RTC:** Radar observations for monitoring under conditions where optical imagery may be limited.
-- **MODIS MOD11A1:** Land surface temperature observations.
-- **Copernicus GLO-30:** Digital elevation data.
-- **NASA/JPL ITS_LIVE:** Surface velocity observations.
-- **NRSC/ISRO Glacial Lake Atlases:** Glacial lake inventory information.
-
-The data-processing pipeline uses the Microsoft Planetary Computer STAC API and other relevant public data repositories to access the required datasets.
-
-## Risk Assessment Methodology
-
-GEWS combines multiple environmental indicators into a fused risk score. The interface uses the following predefined thresholds to classify assessed lakes.
-
-| Risk Level | Fused Risk Score |
-|---|---:|
-| High | ≥ 0.85 |
-| Concern | ≥ 0.70 |
-| Watch | ≥ 0.50 |
-| Low | < 0.50 |
-| Cannot Assess | No valid assessment |
-
-The risk thresholds and fusion weights are defined in the project configuration. They remain fixed for the reported analysis to preserve reproducibility.
-
-### Handling Missing Observations
-
-A central design principle is that **an unassessed lake must never be interpreted as a low-risk lake**.
-
-When the available data is insufficient for assessment, the console explicitly marks the lake as *Cannot Assess*. This state is represented through:
-
-- Desaturated grey styling.
-- Hatched markers and chart columns.
-- Explicit status text instead of a misleading risk number.
-- An explanation that unavailable observations do not imply safety.
-
-This approach helps distinguish low assessed risk from uncertainty caused by missing or insufficient observations.
-
-## Dashboard Components
-
-### 1. Triage Board
-
-A time scrubber (with Play, Latest and an Event jump to the 4 October 2023 outburst) drives six summary cards, an attention queue, and a selected-lake card explaining why a lake is flagged. Tiers use the fixed thresholds in `models/outputs/experiment_log.json`: High at 0.85, Concern at 0.70, Watch at 0.50. When 40% or more of assessed lakes are at Concern or above in the same window, those flags are shown as **Regional** (discounted) because a signal shared by most lakes is more likely seasonal or regional than lake-specific.
-
-### 2. Every Lake, Every Window
-
-A heatmap of all lakes and all windows with a strip of the share of lakes at Concern or above. Click any cell to jump to that lake and window.
-
-### 3. See the Lake: Open Imagery
-
-The selected-lake card has three buttons:
-
-- **Open imagery**: opens the Planet Insights Platform browser already centred on the lake (zoom set from the lake's size) and filtered to about two months either side of the selected window. A Planet login is needed.
-- **Copy coords**: copies `latitude, longitude` (for example `27.9100, 88.1800`) so you can paste it into the search bar of Planet, Google Maps or any other map.
-- **Copernicus**: opens the free Copernicus Browser (Sentinel-2) at the same spot.
-
-Coordinates are the seed points in `data/lake_coordinates.csv`, so the map may centre a few hundred metres from the lake itself. `shaushar_lake` has no coordinates yet, so its buttons are disabled.
-
-### 4. Lake Workbench
-
-The selected lake's risk history against the fleet median, threshold lines, abstained windows, the outburst marker, and optional raw signals (lake area, radar, thermal, glacier speed and acceleration), each scaled to its own range.
-
-### 5. Evidence Panels
-
-"Can I trust this?" and the alert-volume table come straight from `evaluation/outputs/`, including the outburst lead time, false alarms per lake-year, and how often a typical lake sits at or above each tier.
-
-### 6. Watch Surface
-
-A rotatable 3D view where column height is the risk score, next to a ranked watch-list with 90-day traces. Lakes are placed by their real longitude and latitude (north at the back).
-
-### 7. Data, Modelling, Evaluation and Testing Tabs
-
-Signal coverage and transformed signals, detector comparison and ablation, threshold sweep and leak check, and a live pytest run.
-
-## Model v2 (fusion and calibration)
-
-The per-signal detectors are unchanged (one Isolation Forest per lake and signal, walk-forward, past-only). Version 2 improves how those scores become a risk: scores are made **relative to peers** (a lake must stand out from the fleet, not only from its own history), a flag needs **corroboration** (a lone signal or a lone annual velocity value cannot reach Concern or High), and the 0.50 / 0.70 / 0.85 tiers are **calibrated to explicit false-alarm budgets** on calm lakes (walk-forward, never using South Lhonak).
-
-| | v1 | v2 |
-|---|---|---|
-| South Lhonak rank among 42 lakes, 40 days before the burst | 7th | 2nd |
-| Calm-lake windows at Watch / Concern / High | 63.7 / 46.0 / 18.1 % | 10.3 / 3.2 / 1.1 % |
-| Share of lakes at Concern in 2019-2020 (common-mode artefact) | 98 % | 0.6 % |
-| Lead time at Concern | 25.1 weeks | 5.1 weeks |
-
-One confirmed outburst means these are suggestive, not proof of predictive skill. The full method, trade-offs and limits are in [`models/MODEL_V2_NOTE.md`](models/MODEL_V2_NOTE.md). The v1 scores are kept in `models/outputs/anomaly_scores_v1.csv` and the comparison in `models/outputs/v1_vs_v2.csv`.
-
-## Key Findings
-
-### 1. Limitations in Anticipating the South Lhonak Outburst
-
-The historical analysis indicates that the fused risk score for South Lhonak Lake did not cross the concern threshold of 0.70 or the high-risk threshold of 0.85 during the 27-window run-up to the 4 October 2023 outburst.
-
-The maximum score during this period was **0.769**.
-
-The watch threshold of 0.50 was crossed 245 days before the event. However, this threshold was associated with a reported false-alarm rate of 6.7% and 24.1 alarm-days per lake-year.
-
-These results indicate that the system did not anticipate the event at the evaluated operationally relevant thresholds. This limitation is an important finding of the study.
-
-### 2. Improved Assessment Coverage Through SAR
-
-Adding SAR observations substantially improved the proportion of monsoon observation windows that could be assessed.
-
-| Monitoring Approach | Assessable Monsoon Windows |
-|---|---:|
-| Optical observations only | 42.1% |
-| All sensors, including SAR | 97.7% |
-
-The inclusion of additional sensors recovered **2,197 of 3,936 monsoon windows** that were otherwise unavailable for assessment.
-
-This demonstrates the value of multi-sensor monitoring for improving data coverage. Improved coverage, however, should not be interpreted as proof of improved event anticipation.
-
-## Technology Stack
-
-- **Backend:** Python, FastAPI, Uvicorn.
-- **Frontend:** HTML, CSS, JavaScript (no framework, no build step).
-- **Visualisation:** Canvas-based heatmap, workbench and 3D-style watch surface; Plotly for the pipeline tabs.
-- **Data Format:** CSV pipeline outputs served as JSON.
-- **Geospatial and Satellite Data:** Sentinel-1, Sentinel-2, MODIS, Copernicus GLO-30, ITS_LIVE, and glacial lake inventories.
-- **Data Processing and Modelling:** Python (pandas, scikit-learn Isolation Forest).
-- **Risk Analysis:** Fused environmental indicators and fixed, configuration-defined thresholds.
-- **Version Control:** Git and GitHub.
-
-The console needs no Node.js, no npm install, and no frontend build process. Streamlit is not used.
-
-## Installation and Local Usage
-
-### Prerequisites
-
-- Python 3.10 to 3.13 is best (tested on 3.12). Very new releases such as 3.14 may lack prebuilt wheels for some packages; if `pip install` starts compiling NumPy, use 3.12 or 3.13.
-- An up-to-date `pip`: run `python -m pip install --upgrade pip` first.
-- A modern web browser.
-- Git, only if you are cloning the repository.
-
-### Steps to Run the Project
-
-1. **Get the code.** Either clone it or unzip the project folder:
-
-   ```bash
-   git clone https://github.com/Brijesh-001/glof-early-warning.git
-   cd glof-early-warning
-   ```
-
-2. **Create and activate a virtual environment** (recommended):
-
-   ```bash
-   python -m venv .venv
-   ```
-
-   Activate it:
-
-   - Windows (PowerShell): `.venv\Scripts\Activate.ps1`
-   - Windows (Command Prompt): `.venv\Scripts\activate.bat`
-   - macOS / Linux: `source .venv/bin/activate`
-
-   On macOS or Linux use `python3` instead of `python` if `python` is not found.
-
-3. **Install the dependencies:**
-
-   ```bash
-   python -m pip install --upgrade pip
-   pip install -r requirements.txt
-   ```
-
-   The Jupyter notebooks need extra packages: `pip install -r requirements-notebooks.txt` (optional).
-
-4. **Start the console:**
-
-   ```bash
-   python dashboard/run.py
-   ```
-
-5. **Open it in your browser:** <http://127.0.0.1:8000>
-
-   Stop the server with `Ctrl+C` in the terminal.
-
-The model and evaluation outputs are already committed, so the console works straight away. You do not need to run the pipeline first.
-
-### Options
-
-```bash
-python dashboard/run.py --port 9000        # use a different port
-python dashboard/run.py --host 0.0.0.0     # allow other devices on your network
+# GLOFNet — Glacial Risk Intelligence Platform
+
+**Geospatial intelligence · Data engineering · Anomaly detection · Research decision support**
+
+![Python 3.11](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688?logo=fastapi&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-Persistence-003B57?logo=sqlite&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Containerized-2496ED?logo=docker&logoColor=white)
+![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-CI_workflow-2088FF?logo=githubactions&logoColor=white)
+![Research prototype](https://img.shields.io/badge/Scope-Research_only-orange)
+
+GLOFNet extends the academic [Glacial Early Warning System (GEWS)](https://github.com/Brijesh-001/glof-early-warning) with an interactive geospatial explorer, assessment analytics, backend data validation, persistent research event management and reproducible container-based development.
+
+The platform reads satellite-derived indicators and precomputed anomaly assessments for Himalayan glacial lakes. It supports investigation and prioritization of observations, not operational disaster warnings. Risk scores are not calibrated flood probabilities; **cannot assess does not mean safe**.
+
+## Highlights
+
+| Scope | Dataset snapshot demonstrated |
+| --- | --- |
+| Lakes in watch-list | 42 |
+| Observation windows | 15,120 (42 × 360 scheduled ten-day windows; some lack observations) |
+| Geographic records | 42 |
+| Lakes with usable coordinate pairs | 41 |
+| New validation and event-store unit tests | 17 |
+
+Counts refer to the demonstrated local dataset and may change as inputs change. Observation dates vary between lakes. The geographic references are inherited from GEWS and have not been independently validated.
+
+## Dashboard preview
+
+![GLOFNet geospatial risk explorer with colored lake markers and a selected lake popup](docs/screenshots/geospatial-map.png)
+
+*Actual development screenshot of the geographic explorer. Basemap © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Marker positions and historical model scores are for research use only.*
+
+## Features
+
+| Module | Functionality |
+| --- | --- |
+| Risk overview | Ranked watch-list, lake-name search, band filtering, CSV export and historical assessment plots |
+| Geospatial explorer | Leaflet/OpenStreetMap, color-coded markers, geographic search, band filters, lake details and historical charts; unmapped records are explicitly counted |
+| Risk analytics | Distribution of assessment bands, top-ten assessed lakes, reported driver frequencies, observability scatter plot and relative observation freshness |
+| Data intelligence | Existing signal coverage, transformed time series, terrain data and data inventory |
+| Data quality | Python validation of completeness, uniqueness, ranges, dates, consistency and cross-dataset references; issue filtering and JSON export |
+| Research events | Import High/Concern assessments into SQLite, prevent duplicate imports, acknowledge records, store review notes, view audit history and export CSV |
+| Model insights and evaluation | Existing Isolation Forest scoring, fusion configuration, detector comparison, ablation and historical evaluation |
+| System health | Manual execution of the existing test suite; separate automated integration and unit tests |
+| DevOps | Docker image, Compose persistent volume, GitHub Actions test/build workflow and optional manual image delivery |
+
+## Architecture
+
+```mermaid
+flowchart TD
+    A[Satellite-derived lake datasets] --> B[Existing GEWS scoring and evaluation]
+    B --> C[Committed assessment outputs]
+    A --> D[Geographic reference CSV]
+    C --> E[FastAPI backend]
+    D --> E
+    E --> F[Python data quality validator]
+    E --> G[Research event ingestion]
+    G --> H[(SQLite events and audit history)]
+    F --> I[Quality report API]
+    H --> J[Event management API]
+    E --> K[Watch-list and historical APIs]
+    I --> L[GLOFNet dashboard]
+    J --> L
+    K --> L
+    L --> M[Leaflet and OpenStreetMap]
+    L --> N[Plotly charts]
 ```
 
-Interactive API documentation is available at <http://127.0.0.1:8000/docs>.
+The original scoring pipeline produces assessment outputs. The new application modules consume those outputs rather than retraining the detector. The analytics tab calculates descriptive statistics from the watch-list snapshot in the browser. The data quality module validates records server-side. The SQLite event store maintains review state independently of the model outputs.
 
-### Using the Console
+### Engineering design decisions
 
-- **Triage board:** drag the slider or press **Play** to move through the 10-day windows. **Latest** jumps to the newest window with data for at least half of the lakes. **Event** jumps to the 4 October 2023 South Lhonak outburst.
-- Click a card in the attention queue, a cell in the heatmap, or a chip to open a lake in the workbench.
-- In the selected-lake card, **Open imagery** opens Planet at the lake; **Copy coords** copies `lat, lon` to paste into a search bar.
-- **Watch surface:** drag the 3D view to rotate it; click a column or a row in the ranked list to select a lake.
-- **Evaluation** tab: **Re-run evaluation** re-executes the evaluation stage. **Testing** tab: **Run test suite** runs the pytest suite live.
+- **Idempotent ingestion:** a unique key `(lake, observation date, risk band)` prevents repeated imports from creating duplicate events.
+- **Persistent reviews:** acknowledgements and audit records survive application restarts. Reimporting an identical key preserves its original assessment snapshot and review state; a changed band creates a distinct record.
+- **Explicit missingness:** missing coordinates are reported rather than guessed, and abstention is not converted to a low-risk score.
+- **Quality reporting:** pass rate = passed checks / executed checks × 100; this is not prediction accuracy. Validation currently covers the watch-list and geographic reference snapshots, not the full historical cube.
+- **Reproducibility:** container health checks, isolated database integration tests and a GitHub Actions workflow support consistent builds.
 
-### Regenerating the Model and Evaluation Outputs (optional)
+## Technology stack
 
-Run these from the repository root, then refresh the browser:
+| Layer | Technologies |
+| --- | --- |
+| Backend | Python 3.11, FastAPI, Uvicorn |
+| Data and ML | NumPy, Pandas, SciPy, Scikit-learn, Isolation Forest (inherited GEWS model) |
+| Persistence | SQLite, SQL |
+| Frontend | HTML, CSS, JavaScript, Plotly.js |
+| Mapping | Leaflet.js, OpenStreetMap |
+| Testing | pytest, HTTP integration smoke tests |
+| DevOps | Docker, Docker Compose, GitHub Actions |
 
-```bash
-python run_pipeline.py           # data -> model (v1 + v2) -> evaluation -> tests (per-signal scoring takes about 9 minutes the first time, then it is cached)
-python run_pipeline.py --eval    # skip modelling; re-evaluate the committed scores and run the tests
-python run_pipeline.py --tests   # run only the evaluation unit tests
+## Getting started
+
+Use an authorized checkout of this project. The data/model output files and any required Git LFS assets must be present.
+
+### Windows — local Python
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe dashboard/run.py
 ```
 
-### Troubleshooting
-
-| Problem | Fix |
-|---|---|
-| `pip install` tries to build NumPy from source, or fails with `No such file or directory ... Long Path` | pip found no prebuilt wheel for your Python. Run `python -m pip install --upgrade pip`, then `pip install --only-binary=:all: -r requirements.txt`. If it still fails, install Python 3.12 from python.org, recreate the virtual environment, and try again. You can also enable Windows long paths (see pip's `enable-long-paths` hint). |
-| `ModuleNotFoundError: No module named 'uvicorn'` (or `fastapi`, `pandas`) | The install did not finish. Fix the install error first, then run `python dashboard/run.py`. |
-| `ModuleNotFoundError` (for example `fastapi` or `pandas`) | Activate the virtual environment, then run `pip install -r requirements.txt` again. |
-| `Address already in use` | Another program is using port 8000. Start with `python dashboard/run.py --port 9000`. |
-| `python` is not recognised | On macOS or Linux use `python3`. On Windows reinstall Python and tick **Add Python to PATH**. |
-| A page shows `missing pipeline output` | Run `python run_pipeline.py` to regenerate the files in `models/outputs/` and `evaluation/outputs/`. |
-| Charts in the Data, Modelling or Evaluation tabs are blank | Make sure the `plotly` package installed correctly (`pip install plotly`) and hard-refresh the page. |
-
-## Keeping the System Current (new windows)
-
-The dashboard shows whatever is in `data/lake_data/`, so staying current means fetching each newly **finished** 10-day window, re-scoring, and re-evaluating. The updater in [`collect/`](collect/README.md) does all three, using the same satellite sources and rules as the Colab notebook (Sentinel-2, Sentinel-1, MODIS, ITS_LIVE via Microsoft Planetary Computer; no Earth Engine account needed).
+### Linux / macOS — local Python
 
 ```bash
-pip install -r requirements-collect.txt                       # once: extra packages for the downloads
-python collect/gews_collect.py --verify --lake south_lhonak   # 1. check it reproduces your committed numbers
-python collect/gews_collect.py --dry-run                      # 2. preview what would change, write nothing
-python run_pipeline.py --update                               # 3. fetch, re-score (v2), re-evaluate
+python3.11 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python dashboard/run.py
 ```
 
-- **One command, or one click.** `python run_pipeline.py --update` does everything; the **Refresh data** button in the dashboard header runs the same thing in the background and reloads the board when it finishes. `--skip-fetch` re-scores the data files as they are.
-- **"Newest window" means newest finished window.** A window counts as finished 3 days after its last day. On 31 Oct 2026 that is the window starting 18 Oct; the window starting 28 Oct finishes on 6 Nov. Scenes arrive a few days late, so the newest window is thin at first and the next run fills it in.
-- **History is never rewritten.** Only the last two windows with data and anything newer are touched; older rows stay byte-for-byte identical.
-- **One bad lake never stops the rest.** A lake that fails keeps its old data and shows as behind; the header reports it (`data/update_log.json` has the reason).
-- **Stale scores are impossible.** A fingerprint of `data/lake_data/` makes the scorer recompute whenever the data changed.
-- **Schedule it** (every day is safe; it does almost nothing when no window is new): see "Schedule it" in [`collect/README.md`](collect/README.md) for Windows Task Scheduler and cron.
-- **Needs the live services.** The fetch step downloads from Planetary Computer and ITS_LIVE, so it needs internet access, and it was written from the notebook without being run against the live services. Do step 1 on a few lakes first; a lake that says `DIFFERS` has a tile, seed or threshold that does not match how its history was collected.
+Open <http://127.0.0.1:8000>. API documentation is at <http://127.0.0.1:8000/docs>.
 
-Scoring a full refresh takes about 5 minutes on one core and about a minute on several (lakes are scored in parallel; set `GEWS_JOBS=1` to force serial). The slow detector comparison is only regenerated by a full `python run_pipeline.py`.
+### Docker
 
-To edit data by hand instead: change the per-lake CSVs in `data/lake_data/` (see `data/README.md`) and run `python run_pipeline.py --update --skip-fetch`.
+With Docker Engine and Compose running, stop any local application already using port 8000, then run:
 
-The risk thresholds and fusion weights are fixed in the project configuration and should stay unchanged when reproducing the reported results.
+```bash
+docker compose config --quiet
+docker compose up --build -d --wait --wait-timeout 180
+docker compose ps
+```
 
-## Project Scope and Limitations
+The Compose service is bound to localhost. The named `research_data` volume persists the container's SQLite database. The local Python database and Docker database are separate. To stop the service while preserving its volume, use `docker compose down` (do not add `-v` unless you intentionally want to delete the database).
 
-GEWS is an academic research and decision-support project. It is intended to support historical analysis and exploration of satellite-derived glacial lake indicators.
+The map requires internet access to load Leaflet and OpenStreetMap tiles.
 
-The current implementation has important limitations:
+## API reference
 
-- The available study period ends on 21 December 2024.
-- The system did not anticipate the South Lhonak outburst at the evaluated concern and high-risk thresholds.
-- Satellite data availability, quality, and observability affect the ability to assess individual lakes.
-- Historical risk scores should not be interpreted as guaranteed predictions of future events.
-- The dashboard is not validated for operational disaster-warning use and does not issue public alerts.
+| Method | Route | Purpose |
+| --- | --- | --- |
+| GET | `/api/summary` | Dataset and model summary |
+| GET | `/api/watchlist` | Latest available assessment per lake |
+| GET | `/api/coordinates` | Geographic reference records |
+| GET | `/api/lakes/{lake}/scores` | Historical assessment series |
+| GET | `/api/data/overview` | Signal coverage and inventory |
+| GET | `/api/model` | Model insights |
+| GET | `/api/evaluation` | Historical evaluation results |
+| GET | `/api/quality` | Backend validation report |
+| GET | `/api/events` | Stored event register |
+| POST | `/api/events/sync` | Import eligible watch-list events |
+| POST | `/api/events/{event_id}/acknowledge` | Record a review (`{"note":"..."}`) |
+| GET | `/api/events/{event_id}/audit` | Event audit history |
 
-The system should therefore be understood as a research prototype rather than a replacement for official monitoring, forecasting, or disaster-management procedures.
+## Project structure
 
-## Authors
+```text
+.
+├── .github/workflows/
+│   ├── glofnet-ci.yml
+│   └── glofnet-delivery.yml
+├── dashboard/
+│   ├── backend/
+│   │   ├── main.py
+│   │   ├── data_quality.py
+│   │   └── research_events.py
+│   ├── frontend/
+│   │   ├── index.html
+│   │   ├── styles.css
+│   │   ├── app.js
+│   │   └── map.js
+│   └── run.py
+├── data/
+│   └── lake_coordinates.csv
+├── models/
+├── evaluation/
+│   ├── test_data_quality.py
+│   └── test_research_events.py
+├── scripts/
+│   ├── run_integration.py
+│   └── smoke_test.py
+├── docs/screenshots/
+├── runtime/              # generated locally; ignored by Git
+├── Dockerfile
+├── compose.yaml
+├── requirements.txt
+└── README.md
+```
 
-Aman Kumar, Keerti T Naik, Hitesh Jain, Brijesh Niranjan K, and Chaitra R.
+## Tests and CI
 
-**Department of Artificial Intelligence and Machine Learning**  
-Dayananda Sagar College of Engineering, Bengaluru, India
+Run the new unit tests and isolated API integration tests:
+
+```bash
+python -m pytest evaluation/test_data_quality.py evaluation/test_research_events.py -v
+python scripts/run_integration.py
+```
+
+Use the virtual environment's Python executable on Windows if activation is unavailable. With the app running, execute `python scripts/smoke_test.py` for read-only API checks. The integration runner uses an isolated temporary database for write tests.
+
+The `GLOFNet CI` workflow installs dependencies, checks source syntax, runs tests, builds the Docker image and verifies event persistence across a container restart. A separate manually triggered workflow can deliver a tested image to GitHub Container Registry if redistribution is authorized. The actual CI results are available in the repository's Actions tab after a push; no public deployment is implied.
+
+## Dashboard Screenshots
+
+### Risk Overview
+![Overview](docs/screenshots/overview.png)
+
+### Risk Analytics
+![Analytics](docs/screenshots/analytics.png)
+
+### Data Quality
+![Data Quality](docs/screenshots/data-quality.png)
+
+### Research Events
+![Research Events](docs/screenshots/research-events.png)
+
+## Scope and limitations
+
+- This is an academic research prototype, not a public early-warning service or a replacement for official disaster-management procedures.
+- Model scores are relative anomaly assessments, not probabilities of flooding. Historical evaluation is limited and does not establish operational predictive reliability.
+- Missing or stale observations restrict interpretation. The data freshness dashboard uses relative age against the newest watch-list date rather than real-time sensor availability.
+- The event register is an internal review workflow, not an emergency notification system. Acknowledgement does not establish lake safety.
+- The data quality engine currently validates snapshot datasets on demand, not scheduled full-cube ingestion.
+- Administrative APIs and event updates are not authenticated; keep the application local or in a controlled environment. Do not expose it to the public internet without authorization and security controls.
+
+## Credits and contributions
+
+**Original project:** [GEWS — Glacial Early Warning System](https://github.com/Brijesh-001/glof-early-warning), by Aman Kumar, Keerti T Naik, Hitesh Jain, Brijesh Niranjan K, and Chaitra R, Department of Artificial Intelligence and Machine Learning, Dayananda Sagar College of Engineering, Bengaluru, India.
+
+**GLOFNet extension — Chaitra R:** responsive dashboard and filtering/export features, geographic explorer, watch-list analytics, data quality module, SQLite research event management, integration tests, Docker packaging and CI workflow. The inherited dataset and machine learning pipeline remain credited to the original team. AI-assisted development was used in implementing and documenting the extension.
+
+## Permissions
+
+The upstream repository does not currently identify a license. No new license is asserted over inherited code, model outputs or datasets. Obtain the necessary team and dataset redistribution permissions before sharing this extension publicly or distributing its container image. Retain original attribution and applicable notices.

@@ -1,0 +1,422 @@
+﻿[
+    {
+        "id":  "1",
+        "lake":  "basudhara_tal",
+        "lon":  "79.754167",
+        "lat":  "30.900833",
+        "half_km":  "2",
+        "seed_radius_m":  "200",
+        "s2_tile":  "44R*",
+        "use_scl_water":  "FALSE"
+    },
+    {
+        "id":  "2",
+        "lake":  "chandratal",
+        "lon":  "77.6171",
+        "lat":  "32.48",
+        "half_km":  "2",
+        "seed_radius_m":  "150",
+        "s2_tile":  "43SGS",
+        "use_scl_water":  "FALSE"
+    },
+    {
+        "id":  "3",
+        "lake":  "changsang_sikkim",
+        "lon":  "88.166",
+        "lat":  "27.832",
+        "half_km":  "1.5",
+        "seed_radius_m":  "200",
+        "s2_tile":  "45RXL",
+        "use_scl_water":  "FALSE"
+    },
+    {
+        "id":  "4",
+        "lake":  "cwc_jk187_ladakh",
+        "lon":  "76.9843",
+        "lat":  "33.1573",
+        "half_km":  "1.2",
+        "seed_radius_m":  "150",
+        "s2_tile":  "43SFS",
+        "use_scl_water":  "FALSE"
+    },
+    {
+        "id":  "5",
+        "lake":  "cwc_jk197_ladakh",
+        "lon":  "78.1351",
+        "lat":  "34.4577",
+        "half_km":  "1.5",
+        "seed_radius_m":  "200",
+        "s2_tile":  "44SKD",
+        "use_scl_water":  "FALSE"
+    },
+    {
+        "id":  "6",
+        "lake":  "cwc_sk4_sikkim",
+        "lon":  "88.7128",
+        "lat":  "28.0071",
+        "half_km":  "1.5",
+        "seed_radius_m":  "200",
+        "s2_tile":  "45RXL / 45RXM",
+        "use_scl_water":  "FALSE"
+    },
+    {
+        "id":  "7",
+        "lake":  "cwc_sk5_sikkim",
+        "lon":  "88.6979",
+        "lat":  "28.0091",
+        "half_km":  "1.3",
+        "seed_radius_m":  "150",
+        "s2_tile":  "45RXL / 45RXM",
+        "use_scl_water":  "FALSE"
+    },
+    {
+        "id":  "8",
+        "lake":  "cwc_sk8_sikkim",
+        "lon":  "88.4949",
+        "lat":  "28.0073",
+        "half_km":  "1",
+        "seed_radius_m":  "120",
+        "s2_tile":  "45RXL",
+        "use_scl_water":  "FALSE"
+    },
+    {
+        "id":  "9",
+        "lake":  "cwc_sk9_sikkim",
+        "lon":  "88.8155",
+        "lat":  "27.9917",
+        "half_km":  "1.8",
+        "seed_radius_m":  "250",
+        "s2_tile":  "45RXL / 45RXM",
+        "use_scl_water":  "FALSE"
+    },
+    {
+        "id":  "10",
+        "lake":  "cwc_sk11_sikkim",
+        "lon":  "88.6164",
+        "lat":  "27.9753",
+        "half_km":  "1.2",
+        "seed_radius_m":  "150",
+        "s2_tile":  "45RXL",
+        "use_scl_water":  "FALSE"
+    },
+    {
+        "id":  "11",
+        "lake":  "cwc_sk16_sikkim",
+        "lon":  "88.3313",
+        "lat":  "27.9477",
+        "half_km":  "1.2",
+        "seed_radius_m":  "150",
+        "s2_tile":  "45RXL",
+        "use_scl_water":  "FALSE"
+    },
+    {
+        "id":  "12",
+        "lake":  "cwc_sk19_sikkim",
+        "lon":  "88.161",
+        "lat":  "27.9188",
+        "half_km":  "1.5",
+        "seed_radius_m":  "200",
+        "s2_tile":  "45RXL",
+        "use_scl_water":  "FALSE"
+    },
+    {
+        "id":  "13",
+        "lake":  "gepang_gath",
+        "lon":  "77.2201",
+        "lat":  "32.5248",
+        "half_km":  "1",
+        "seed_radius_m":  "150",
+        "s2_tile":  "43SGS",
+        "use_scl_water":  "FALSE"
+    },
+    {
+        "id":  "14",
+        "lake":  "gurudongmar_lake4",
+        "lon":  "88.711",
+        "lat":  "28.026",
+        "half_km":  "1.5",
+        "seed_radius_m":  "150",
+        "s2_tile":  "45RXM",
+        "use_scl_water":  "FALSE"
+    },
+    {
+        "id":  "15",
+        "lake":  "kausar_nag",
+        "lon":  "74.7688",
+        "lat":  "33.5123",
+        "half_km":  "1.5",
+        "seed_radius_m":  "150",
+        "s2_tile":  "43SDT",
+        "use_scl_water":  "TRUE"
+    },
+    {
+        "id":  "16",
+        "lake":  "khangchung_tso",
+        "lon":  "88.757",
+        "lat":  "28.012",
+        "half_km":  "3",
+        "seed_radius_m":  "300",
+        "s2_tile":  "45RXM",
+        "use_scl_water":  "FALSE"
+    },
+    {
+        "id":  "17",
+        "lake":  "khecheopalri",
+        "lon":  "88.1886",
+        "lat":  "27.35",
+        "half_km":  "1",
+        "seed_radius_m":  "150",
+        "s2_tile":  "45RXL",
+        "use_scl_water":  "TRUE"
+    },
+    {
+        "id":  "18",
+        "lake":  "mundiksar_lake",
+        "lon":  "76.121",
+        "lat":  "33.867",
+        "half_km":  "2.5",
+        "seed_radius_m":  "250",
+        "s2_tile":  "43UFT*",
+        "use_scl_water":  "FALSE"
+    },
+    {
+        "id":  "19",
+        "lake":  "ndma077_parvati",
+        "lon":  "77.5254",
+        "lat":  "31.9144",
+        "half_km":  "0.8",
+        "seed_radius_m":  "100",
+        "s2_tile":  "43SFR",
+        "use_scl_water":  "FALSE"
+    },
+    {
+        "id":  "20",
+        "lake":  "ndma078_ravi",
+        "lon":  "76.7774",
+        "lat":  "32.2559",
+        "half_km":  "0.5",
+        "seed_radius_m":  "60",
+        "s2_tile":  "43SFR",
+        "use_scl_water":  "FALSE"
+    },
+    {
+        "id":  "21",
+        "lake":  "ndma081_baspa",
+        "lon":  "78.2531",
+        "lat":  "31.3386",
+        "half_km":  "1",
+        "seed_radius_m":  "120",
+        "s2_tile":  "43SGR / 44RKV",
+        "use_scl_water":  "FALSE"
+    },
+    {
+        "id":  "22",
+        "lake":  "ndma433_kinnaur",
+        "lon":  "78.1854",
+        "lat":  "31.5852",
+        "half_km":  "0.7",
+        "seed_radius_m":  "80",
+        "s2_tile":  "43SGR",
+        "use_scl_water":  "FALSE"
+    },
+    {
+        "id":  "23",
+        "lake":  "ndma434_miyar",
+        "lon":  "76.5379",
+        "lat":  "32.8423",
+        "half_km":  "1",
+        "seed_radius_m":  "100",
+        "s2_tile":  "43SFS",
+        "use_scl_water":  "FALSE"
+    },
+    {
+        "id":  "24",
+        "lake":  "ndma435_bhaga",
+        "lon":  "77.307",
+        "lat":  "32.6308",
+        "half_km":  "0.7",
+        "seed_radius_m":  "80",
+        "s2_tile":  "43SGS",
+        "use_scl_water":  "FALSE"
+    },
+    {
+        "id":  "25",
+        "lake":  "ndma436_chandra",
+        "lon":  "77.6175",
+        "lat":  "32.6044",
+        "half_km":  "0.5",
+        "seed_radius_m":  "70",
+        "s2_tile":  "43SGS",
+        "use_scl_water":  "FALSE"
+    },
+    {
+        "id":  "26",
+        "lake":  "ndma437_chandra",
+        "lon":  "77.4128",
+        "lat":  "32.7218",
+        "half_km":  "0.8",
+        "seed_radius_m":  "90",
+        "s2_tile":  "43SGS",
+        "use_scl_water":  "FALSE"
+    },
+    {
+        "id":  "27",
+        "lake":  "ndma438_spiti",
+        "lon":  "78.4156",
+        "lat":  "31.9647",
+        "half_km":  "0.7",
+        "seed_radius_m":  "80",
+        "s2_tile":  "43SFR",
+        "use_scl_water":  "FALSE"
+    },
+    {
+        "id":  "28",
+        "lake":  "ndma441_spiti",
+        "lon":  "77.9422",
+        "lat":  "32.525",
+        "half_km":  "0.6",
+        "seed_radius_m":  "60",
+        "s2_tile":  "43SGS",
+        "use_scl_water":  "FALSE"
+    },
+    {
+        "id":  "29",
+        "lake":  "ndma442_spiti",
+        "lon":  "77.384",
+        "lat":  "32.7212",
+        "half_km":  "0.7",
+        "seed_radius_m":  "80",
+        "s2_tile":  "43SGS",
+        "use_scl_water":  "FALSE"
+    },
+    {
+        "id":  "30",
+        "lake":  "ndma443_spiti",
+        "lon":  "77.9119",
+        "lat":  "32.6096",
+        "half_km":  "0.65",
+        "seed_radius_m":  "70",
+        "s2_tile":  "43SGS",
+        "use_scl_water":  "FALSE"
+    },
+    {
+        "id":  "31",
+        "lake":  "ndma444_bhaga",
+        "lon":  "77.3292",
+        "lat":  "32.7228",
+        "half_km":  "0.7",
+        "seed_radius_m":  "80",
+        "s2_tile":  "43SGS",
+        "use_scl_water":  "FALSE"
+    },
+    {
+        "id":  "32",
+        "lake":  "samudra_tapu",
+        "lon":  "77.5464",
+        "lat":  "32.4986",
+        "half_km":  "1.6",
+        "seed_radius_m":  "150",
+        "s2_tile":  "43SGS",
+        "use_scl_water":  "TRUE"
+    },
+    {
+        "id":  "33",
+        "lake":  "satopanth_tal",
+        "lon":  "79.35694",
+        "lat":  "30.74361",
+        "half_km":  "0.8",
+        "seed_radius_m":  "120",
+        "s2_tile":  "44RLV",
+        "use_scl_water":  "FALSE"
+    },
+    {
+        "id":  "34",
+        "lake":  "sccc_beas_28",
+        "lon":  "77.7897",
+        "lat":  "31.8486",
+        "half_km":  "0.8",
+        "seed_radius_m":  "100",
+        "s2_tile":  "43SFR",
+        "use_scl_water":  "FALSE"
+    },
+    {
+        "id":  "35",
+        "lake":  "sccc_beas_34",
+        "lon":  "77.0788",
+        "lat":  "32.2923",
+        "half_km":  "0.7",
+        "seed_radius_m":  "80",
+        "s2_tile":  "43SFR",
+        "use_scl_water":  "FALSE"
+    },
+    {
+        "id":  "36",
+        "lake":  "sccc_ravi",
+        "lon":  "76.7533",
+        "lat":  "32.2334",
+        "half_km":  "0.9",
+        "seed_radius_m":  "90",
+        "s2_tile":  "43SFR",
+        "use_scl_water":  "FALSE"
+    },
+    {
+        "id":  "37",
+        "lake":  "sccc_satluj",
+        "lon":  "78.7509",
+        "lat":  "31.5533",
+        "half_km":  "0.7",
+        "seed_radius_m":  "65",
+        "s2_tile":  "unresolved",
+        "use_scl_water":  "FALSE"
+    },
+    {
+        "id":  "38",
+        "lake":  "shako_cho",
+        "lon":  "88.6161",
+        "lat":  "27.9747",
+        "half_km":  "1.2",
+        "seed_radius_m":  "150",
+        "s2_tile":  "45RXM",
+        "use_scl_water":  "FALSE"
+    },
+    {
+        "id":  "39",
+        "lake":  "shaushar_lake",
+        "lon":  "",
+        "lat":  "",
+        "half_km":  "",
+        "seed_radius_m":  "",
+        "s2_tile":  "",
+        "use_scl_water":  ""
+    },
+    {
+        "id":  "40",
+        "lake":  "south_lhonak",
+        "lon":  "88.18",
+        "lat":  "27.91",
+        "half_km":  "2",
+        "seed_radius_m":  "150",
+        "s2_tile":  "45RXL",
+        "use_scl_water":  "FALSE"
+    },
+    {
+        "id":  "41",
+        "lake":  "suru_glacial_lake",
+        "lon":  "76.2275",
+        "lat":  "33.945",
+        "half_km":  "2.5",
+        "seed_radius_m":  "250",
+        "s2_tile":  "43SVU*",
+        "use_scl_water":  "FALSE"
+    },
+    {
+        "id":  "42",
+        "lake":  "tso_lhamo",
+        "lon":  "88.7553",
+        "lat":  "28.0091",
+        "half_km":  "1.5",
+        "seed_radius_m":  "150",
+        "s2_tile":  "45RXM",
+        "use_scl_water":  "FALSE"
+    }
+]
