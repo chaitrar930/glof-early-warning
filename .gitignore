@@ -13,8 +13,19 @@ __pycache__/
 gews_data/
 
 # Local GLOFNet runtime database
-/runtime/
+
 
 # Temporary integration files
+
+
+.venv/
+__pycache__/
+.pytest_cache/
+.env
+/runtime/
+/reports/
 /phase5_snippets/
 /phase6_snippets/
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
