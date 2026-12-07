@@ -1,0 +1,14 @@
+services:
+  glofnet:
+    build: .
+    image: glofnet:local
+    ports:
+      - "127.0.0.1:${GLOFNET_PORT:-8000}:8000"
+    environment:
+      GLOFNET_EVENTS_DB: /app/runtime/research_events.sqlite3
+    volumes:
+      - research_data:/app/runtime
+    init: true
+    restart: unless-stopped
+volumes:
+  research_data:
