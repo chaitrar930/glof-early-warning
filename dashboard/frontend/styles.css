@@ -921,3 +921,10 @@ pre {
     opacity: 0.5;
     cursor: wait;
 }
+/* GLOFNet — Data Quality */
+#quality-status { margin: 0 0 18px; overflow-wrap: anywhere; }
+#quality-kpis .kpi:nth-child(5) .v { color: #34d399; }
+#quality-kpis .kpi:nth-child(6) .v { color: #facc15; }
+#quality-kpis .kpi:nth-child(7) .v { color: #f87171; }
+#quality-issues td:last-child { white-space: normal; min-width: 230px; overflow-wrap: anywhere; }
+#quality-chart { width: 100%; min-height: 340px; }

@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="GLOFNet Glacial Risk Intelligence Platform">
   <title>GLOFNet | Glacial Risk Intelligence</title>
-  <link rel="stylesheet" href="/styles.css?v=4">
+  <link rel="stylesheet" href="/styles.css?v=5">
   <script src="/vendor/plotly.min.js"></script>
   <link
   rel="stylesheet"
@@ -54,6 +54,11 @@
     <span class="nav-icon">▤</span>
     Data Intelligence
   </button>
+
+  <button data-tab="quality">
+  <span class="nav-icon">✓</span>
+  Data Quality
+</button>
 
   <div class="nav-heading">ARTIFICIAL INTELLIGENCE</div>
 
@@ -294,6 +299,45 @@
 
 </section>
 
+<!-- GLOFNET DATA QUALITY -->
+<section id="tab-quality" class="tab">
+  <div class="page-heading">
+    <div>
+      <div class="eyebrow">DATA ENGINEERING</div>
+      <h2>Data Quality Dashboard</h2>
+      <p>Validate the latest lake assessments and geographic reference data.</p>
+    </div>
+    <div class="watch-toolbar">
+      <button id="quality-run" class="primary-btn">Run Validation</button>
+      <button id="quality-download" class="primary-btn" disabled>Export JSON</button>
+    </div>
+  </div>
+  <div class="notice">The quality score is a validation pass rate, not model accuracy or flood probability. A cannot-assess record can be valid data.</div>
+  <div id="quality-status" class="meta" role="status" aria-live="polite">Open this tab to generate a report.</div>
+  <div id="quality-kpis" class="kpis"></div>
+  <div class="card">
+    <h2>Validation Outcomes by Dataset</h2>
+    <div id="quality-chart" class="chart"></div>
+  </div>
+  <div class="card">
+    <h2>Validation Rule Summary</h2>
+    <div class="table-wrap"><table id="quality-checks"></table></div>
+  </div>
+  <div class="card">
+    <h2>Issues Requiring Review</h2>
+    <div class="watch-toolbar">
+      <select id="quality-filter" aria-label="Filter validation issues">
+        <option value="all">All issues</option>
+        <option value="error">Errors</option>
+        <option value="warning">Warnings</option>
+      </select>
+    </div>
+    <div id="quality-count" class="result-count"></div>
+    <div class="table-wrap"><table id="quality-issues"></table></div>
+  </div>
+</section>
+
+
 
   <!-- DATA -->
   <section id="tab-data" class="tab">
@@ -387,7 +431,7 @@
 </main>
 
 <script src="/map.js?v=3"></script>
-<script src="/app.js?v=4"></script>
+<script src="/app.js?v=5"></script>
 
 </body>
 </html>

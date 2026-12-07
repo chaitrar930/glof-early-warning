@@ -899,6 +899,88 @@ async function loadAnalytics() {
 
 }
 
+// ---------------- GLOFNet Data Quality ----------------
+async function loadQuality() {
+    const button = document.getElementById("quality-run");
+    const download = document.getElementById("quality-download");
+    const status = document.getElementById("quality-status");
+    const filter = document.getElementById("quality-filter");
+    button.disabled = true;
+    download.disabled = true;
+    status.textContent = "Validating available data...";
+    try {
+        const report = await api("/api/quality");
+        const s = report.summary;
+        // Escape report text before passing it to the legacy HTML table helper.
+        const safe = value => String(value ?? "—").replace(/[&<>"']/g, c => ({
+            "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        }[c]));
+        kpis("quality-kpis", [
+            [s.quality_score == null ? "—" : `${s.quality_score.toFixed(2)}%`, "Validation pass rate"],
+            [s.watchlist_rows, "Watch-list records"],
+            [s.coordinate_rows, "Coordinate records"],
+            [s.total_checks, "Executed checks"],
+            [s.passed_checks, "Passed checks"],
+            [s.warnings, "Warnings"],
+            [s.errors, "Errors"]
+        ]);
+        table("quality-checks", report.checks, [
+            { key: "dataset", label: "Dataset", render: safe },
+            { key: "check", label: "Validation rule", render: safe },
+            { key: "passed", label: "Passed" },
+            { key: "warnings", label: "Warnings" },
+            { key: "errors", label: "Errors" },
+            { key: "total", label: "Executed" }
+        ]);
+        function renderIssues() {
+            const rows = report.issues.filter(r => filter.value === "all" || r.severity === filter.value);
+            document.getElementById("quality-count").textContent = `Showing ${rows.length} of ${report.issues.length} issues`;
+            if (!rows.length) {
+                document.getElementById("quality-issues").innerHTML = '<tbody><tr><td class="empty-state" colspan="5">No matching issues.</td></tr></tbody>';
+                return;
+            }
+            table("quality-issues", rows, [
+                { key: "severity", label: "Severity", render: v => pill(v === "error" ? "failed" : "watch", safe(v)) },
+                { key: "dataset", label: "Dataset", render: safe },
+                { key: "lake", label: "Lake", render: safe },
+                { key: "check", label: "Rule", render: safe },
+                { key: "message", label: "Details", render: safe }
+            ]);
+        }
+        filter.onchange = renderIssues;
+        renderIssues();
+        const datasets = ["watchlist", "coordinates"];
+        await plot("quality-chart", [
+            ["passed", "Passed", css("--ok")],
+            ["warnings", "Warnings", css("--watch")],
+            ["errors", "Errors", css("--high")]
+        ].map(([field, name, color]) => ({
+            type: "bar", name, x: datasets,
+            y: datasets.map(d => report.checks.filter(r => r.dataset === d).reduce((sum, r) => sum + r[field], 0)),
+            marker: { color }
+        })), { barmode: "stack", yaxis: { title: "Executed checks", gridcolor: css("--line") } });
+        status.textContent = `${report.scope}. Generated ${new Date(report.generated_at).toLocaleString()}.`;
+        download.onclick = () => {
+            const blob = new Blob([JSON.stringify(report, null, 2)], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `glofnet_quality_${report.generated_at.slice(0, 10)}.json`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        };
+        download.disabled = false;
+    } catch (error) {
+        status.textContent = `Validation failed: ${error.message}`;
+        throw error;
+    } finally {
+        button.disabled = false;
+        button.onclick = () => loadQuality().catch(error => console.error(error));
+    }
+}
+
 
 // ---------------- GLOFNet Navigation ----------------
 
@@ -914,6 +996,8 @@ const loaders = {
     data: loadData,
 
     model: loadModel,
+
+    quality: loadQuality,
 
     eval: loadEval,
 

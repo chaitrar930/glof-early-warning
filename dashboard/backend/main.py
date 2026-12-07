@@ -32,6 +32,57 @@ BANDS = ["high", "concern", "watch", "ok", "cannot_assess"]
 
 app = FastAPI(title="GEWS Watch Console API", version="2.1.0")
 
+
+# GLOFNet — Data Quality API
+
+import inspect
+import json
+from fastapi import HTTPException
+
+if __package__:
+    from .data_quality import build_quality_report
+else:
+    from data_quality import build_quality_report
+
+
+@app.get("/api/quality", tags=["Data Quality"])
+async def get_data_quality():
+
+    async def payload(handler):
+
+        result = handler()
+
+        if inspect.isawaitable(result):
+            result = await result
+
+        if hasattr(result, "body"):
+            result = json.loads(result.body)
+
+        return result
+
+    try:
+
+        assessments = await payload(watchlist)
+
+        coordinates = await payload(
+            get_lake_coordinates
+        )
+
+        model_summary = await payload(summary)
+
+        return build_quality_report(
+            assessments,
+            coordinates,
+            model_summary["thresholds"]
+        )
+
+    except (ValueError, TypeError, KeyError) as exc:
+
+        raise HTTPException(
+            status_code=422,
+            detail=f"Quality report unavailable: {exc}"
+        ) from exc
+
 # GLOFNet - Geographic Lake Coordinates API
 @app.get("/map.js", include_in_schema=False)
 def serve_map_js():
