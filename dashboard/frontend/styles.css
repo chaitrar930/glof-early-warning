@@ -928,3 +928,14 @@ pre {
 #quality-kpis .kpi:nth-child(7) .v { color: #f87171; }
 #quality-issues td:last-child { white-space: normal; min-width: 230px; overflow-wrap: anywhere; }
 #quality-chart { width: 100%; min-height: 340px; }
+
+/* GLOFNet Phase 6 */
+#event-status { margin: 12px 0 18px; overflow-wrap: anywhere; }
+#event-kpis .kpi:nth-child(2) .v { color: #facc15; }
+#event-kpis .kpi:nth-child(3) .v { color: #34d399; }
+#event-kpis .kpi:nth-child(4) .v { color: #f87171; }
+#event-kpis .kpi:nth-child(5) .v { color: #fb923c; }
+#event-note { display:block; width:100%; max-width:720px; margin:10px 0 14px; padding:10px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink); font:inherit; resize:vertical; }
+#event-table tbody tr.selected { background:rgba(34,211,238,.12); }
+#event-detail { margin-bottom:16px; white-space:pre-wrap; overflow-wrap:anywhere; }
+#event-audit td:last-child { white-space:pre-wrap; overflow-wrap:anywhere; min-width:180px; }

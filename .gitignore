@@ -11,3 +11,10 @@ __pycache__/
 *.zip
 /content/
 gews_data/
+
+# Local GLOFNet runtime database
+/runtime/
+
+# Temporary integration files
+/phase5_snippets/
+/phase6_snippets/

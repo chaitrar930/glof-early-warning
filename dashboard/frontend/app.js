@@ -981,6 +981,104 @@ async function loadQuality() {
     }
 }
 
+// ---------------- GLOFNet Research Events ----------------
+async function loadEvents() {
+    const el = id => document.getElementById(id);
+    const safe = value => String(value ?? '—').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const status = el('event-status');
+    const sync = el('event-sync'), refresh = el('event-refresh'), exp = el('event-export');
+    const ack = el('event-ack'), note = el('event-note');
+    let rows = [], filtered = [], selected = null, busy = false, revision = 0;
+    const setBusy = value => {
+        busy = value;
+        sync.disabled = refresh.disabled = value;
+        exp.disabled = value || !filtered.length;
+        ack.disabled = note.disabled = value || !selected || selected.status !== 'pending';
+    };
+    const text = (v, d=2) => v == null ? '—' : Number(v).toFixed(d);
+    const formatTime = v => v ? new Date(v).toLocaleString() : '—';
+    function render() {
+        const query = el('event-search').value.trim().toLowerCase().replaceAll('_',' ');
+        const band = el('event-band').value, review = el('event-review').value;
+        filtered = rows.filter(r => r.lake.toLowerCase().replaceAll('_',' ').includes(query) &&
+            (band === 'all' || r.band === band) && (review === 'all' || r.status === review));
+        el('event-count').textContent = `Showing ${filtered.length} of ${rows.length} stored events`;
+        exp.disabled = busy || !filtered.length;
+        table('event-table', filtered, [
+            {key:'id', label:'ID'}, {key:'lake', label:'Lake', render:safe},
+            {key:'observation_date',label:'Observation date',render:safe},
+            {key:'band',label:'Risk category',render:v=>pill(v,safe(BAND_LABEL[v] || v))},
+            {key:'risk_score',label:'Score',render:v=>text(v)},
+            {key:'driver',label:'Driver',render:safe},
+            {key:'status',label:'Review',render:v=>pill(v==='acknowledged'?'passed':'watch',safe(v))}
+        ], {key:'id',onClick:id=>{if(!busy) selectEvent(Number(id)).catch(e=>{status.textContent=e.message;});}});
+        if (!filtered.length) el('event-table').innerHTML = '<tbody><tr><td class="empty-state">No matching events. Import watch-list events to populate the register.</td></tr></tbody>';
+        document.querySelectorAll('#event-table tr[data-key]').forEach(tr=>tr.classList.toggle('selected',Number(tr.dataset.key)===selected?.id));
+    }
+    async function selectEvent(id) {
+        const request = ++revision;
+        selected = rows.find(r=>r.id===id) || null;
+        note.value = '';
+        setBusy(busy);
+        render();
+        if (!selected) {
+            el('event-detail').textContent = 'Select a row to review its details.';
+            el('event-audit').replaceChildren();
+            return;
+        }
+        const r = selected;
+        note.value = r.review_note || '';
+        el('event-detail').textContent = `${r.lake} · ${BAND_LABEL[r.band]} · score ${text(r.risk_score)}\nObservation: ${r.observation_date}\nVisibility: ${r.observability == null ? '—' : (r.observability*100).toFixed(1)+'%'}\nDriver: ${r.driver || '—'}\nImported: ${formatTime(r.created_at)}\nAcknowledged: ${formatTime(r.acknowledged_at)}`;
+        el('event-audit').replaceChildren();
+        const history = await api(`/api/events/${id}/audit`);
+        if(request !== revision) return;
+        table('event-audit', history, [
+            {key:'action',label:'Action',render:safe},
+            {key:'recorded_at',label:'Recorded at',render:v=>safe(formatTime(v))},
+            {key:'note',label:'Review note',render:safe}
+        ]);
+    }
+    async function reload() {
+        const report = await api('/api/events');
+        rows = report.events;
+        const s = report.summary;
+        kpis('event-kpis', [[s.total,'Stored events'],[s.pending,'Pending review'],[s.acknowledged,'Acknowledged'],[s.high,'High events'],[s.concern,'Concern events']]);
+        await selectEvent(selected?.id);
+    }
+    async function action(task) {
+        if(busy) return;
+        setBusy(true);
+        try {await task();} catch(e) {status.textContent = `Error: ${e.message}`; console.error(e);}
+        finally {setBusy(false);}
+    }
+    sync.onclick = ()=>action(async()=>{
+        status.textContent='Importing eligible watch-list records...';
+        const result=await api('/api/events/sync',{method:'POST'});
+        await reload();
+        status.textContent=`Imported ${result.inserted} new events; ${result.existing} already stored; ${result.excluded} excluded; ${result.invalid} invalid eligible records.`;
+    });
+    refresh.onclick=()=>action(async()=>{await reload();status.textContent='Event register refreshed.';});
+    ack.onclick=()=>action(async()=>{
+        if(!selected || selected.status!=='pending') return;
+        const id=selected.id;
+        await api(`/api/events/${id}/acknowledge`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({note:note.value})});
+        await reload();
+        status.textContent=`Event ${id} acknowledged. Review recorded in audit history.`;
+    });
+    el('event-search').oninput=render;
+    el('event-band').onchange=render;
+    el('event-review').onchange=render;
+    exp.onclick=()=>{
+        const fields=['id','lake','observation_date','band','risk_score','driver','observability','status','created_at','acknowledged_at','review_note'];
+        const csv=v=>{let s=String(v??'');if(typeof v==='string' && /^[\s]*[=+\-@]/.test(s)) s="'"+s;return '"'+s.replaceAll('"','""')+'"';};
+        const content=[fields.join(','),...filtered.map(r=>fields.map(k=>csv(r[k])).join(','))].join('\r\n');
+        const url=URL.createObjectURL(new Blob(['\uFEFF',content],{type:'text/csv;charset=utf-8'}));
+        const a=document.createElement('a');a.href=url;a.download='glofnet_research_events.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    };
+    setBusy(true);
+    try {await reload();status.textContent='Import watch-list events to add eligible assessments. Existing reviews are preserved.';}
+    finally {setBusy(false);}
+}
 
 // ---------------- GLOFNet Navigation ----------------
 
@@ -994,6 +1092,8 @@ const loaders = {
     map: loadRiskMap,
 
     data: loadData,
+
+    events: loadEvents,
 
     model: loadModel,
 

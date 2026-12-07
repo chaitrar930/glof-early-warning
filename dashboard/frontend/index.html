@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="GLOFNet Glacial Risk Intelligence Platform">
   <title>GLOFNet | Glacial Risk Intelligence</title>
-  <link rel="stylesheet" href="/styles.css?v=5">
+  <link rel="stylesheet" href="/styles.css?v=6">
   <script src="/vendor/plotly.min.js"></script>
   <link
   rel="stylesheet"
@@ -58,6 +58,11 @@
   <button data-tab="quality">
   <span class="nav-icon">✓</span>
   Data Quality
+</button>
+
+<button data-tab="events">
+  <span class="nav-icon">◉</span>
+  Research Events
 </button>
 
   <div class="nav-heading">ARTIFICIAL INTELLIGENCE</div>
@@ -338,6 +343,36 @@
 </section>
 
 
+<!-- GLOFNet Research Events -->
+<section id="tab-events" class="tab">
+  <div class="page-heading"><div><div class="eyebrow">RESEARCH OPERATIONS</div><h2>Research Event Register</h2><p>Review and track stored High and Concern assessments.</p></div></div>
+  <div class="notice">Internal research only. Not a public warning system. Events are historical assessment records, not live alerts. Acknowledgement indicates review, not safety. The same lake can have multiple observation events.</div>
+  <div id="event-kpis" class="kpis"></div>
+  <div class="card">
+    <h2>Event register</h2>
+    <div class="watch-toolbar">
+      <button id="event-sync" class="primary-btn">Import watch-list events</button>
+      <button id="event-refresh" class="primary-btn">Refresh</button>
+      <button id="event-export" class="primary-btn">Export CSV</button>
+    </div>
+    <div id="event-status" class="meta" role="status"></div>
+    <div class="watch-toolbar">
+      <input id="event-search" type="search" placeholder="Search lake..." aria-label="Search lake">
+      <select id="event-band" aria-label="Risk band"><option value="all">All bands</option><option value="high">High</option><option value="concern">Concern</option></select>
+      <select id="event-review" aria-label="Review status"><option value="all">All review statuses</option><option value="pending">Pending</option><option value="acknowledged">Acknowledged</option></select>
+    </div>
+    <div id="event-count" class="result-count"></div>
+    <div class="table-wrap"><table id="event-table"></table></div>
+  </div>
+  <div class="card">
+    <h2>Selected event and audit history</h2>
+    <div id="event-detail" class="meta">Select a row to review its details.</div>
+    <label for="event-note">Optional review note (stored locally)</label>
+    <textarea id="event-note" maxlength="1000" rows="3" placeholder="Record your assessment review..." disabled></textarea>
+    <div class="actions"><button id="event-ack" disabled>Acknowledge selected event</button></div>
+    <div class="table-wrap short"><table id="event-audit"></table></div>
+  </div>
+</section>
 
   <!-- DATA -->
   <section id="tab-data" class="tab">
@@ -431,7 +466,7 @@
 </main>
 
 <script src="/map.js?v=3"></script>
-<script src="/app.js?v=5"></script>
+<script src="/app.js?v=6"></script>
 
 </body>
 </html>
