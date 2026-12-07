@@ -526,113 +526,238 @@ async function rerunEval() {
 
 // ---------------- GLOFNet Navigation ----------------
 
+
+// ---------------- GLOFNet Navigation ----------------
+
 const loaders = {
 
-  watch: loadWatch,
+    watch: loadWatch,
 
-  data: loadData,
+    map: loadRiskMap,
 
-  model: loadModel,
+    data: loadData,
 
-  eval: loadEval,
+    model: loadModel,
 
-  tests: async () => {
-    const status =
-      document.getElementById("tests-status");
+    eval: loadEval,
 
-    if (!status.textContent.trim()) {
-      status.textContent =
-        "Click Run test suite to check system health.";
+    tests: async () => {
+        document.getElementById("tests-status").textContent =
+            "Click Run test suite to check system health.";
     }
-  }
 
 };
+
+// Support analytics if Phase 4 has already been added.
+
+if (typeof loadAnalytics === "function") {
+    loaders.analytics = loadAnalytics;
+}
 
 const loaded = {};
 const loading = {};
 
-function show(tab) {
 
-  if (!Object.hasOwn(loaders, tab)) {
-    tab = "watch";
-  }
+// Wait until the browser updates the layout.
 
-  document.querySelectorAll("nav button")
-    .forEach((button) => {
+function waitForLayout() {
 
-      const active = button.dataset.tab === tab;
-
-      button.classList.toggle("active", active);
-
-      if (active) {
-        button.setAttribute("aria-current", "page");
-      } else {
-        button.removeAttribute("aria-current");
-      }
-
+    return new Promise(resolve => {
+        requestAnimationFrame(() => {
+            requestAnimationFrame(resolve);
+        });
     });
 
-  document.querySelectorAll(".tab")
-    .forEach((section) => {
+}
 
-      section.classList.toggle(
-        "active",
-        section.id === `tab-${tab}`
-      );
 
-    });
+// Main navigation function
 
-  history.replaceState(null, "", `#${tab}`);
+async function show(tab) {
 
-  if (loaded[tab]) {
+    if (!Object.hasOwn(loaders, tab)) {
+        tab = "watch";
+    }
+
+    // Update sidebar navigation
+
+    document.querySelectorAll("#tabs button[data-tab]")
+        .forEach(button => {
+
+            const active = button.dataset.tab === tab;
+
+            button.classList.toggle("active", active);
+
+            if (active) {
+                button.setAttribute("aria-current", "page");
+            } else {
+                button.removeAttribute("aria-current");
+            }
+
+        });
+
+
+    // Show only the selected dashboard section
+
+    document.querySelectorAll("main > section.tab")
+        .forEach(section => {
+
+            const active = section.id === `tab-${tab}`;
+
+            section.classList.toggle("active", active);
+
+            section.style.display =
+                active ? "block" : "none";
+
+        });
+
+
+    history.replaceState(null, "", `#${tab}`);
+
+
+    // Ensure the map container has dimensions
+
+    if (tab === "map") {
+
+        const container =
+            document.getElementById("risk-map");
+
+        container.style.setProperty(
+            "height", "520px", "important"
+        );
+
+        container.style.setProperty(
+            "display", "block", "important"
+        );
+
+        container.style.width = "100%";
+
+    }
+
+
+    // Wait for the selected section to become visible
+
+    await waitForLayout();
+
+
+    // Load dashboard data
+
+    if (!loaded[tab] && !loading[tab]) {
+
+        loading[tab] = true;
+
+        try {
+
+            console.log(`Loading GLOFNet tab: ${tab}`);
+
+            await loaders[tab]();
+
+            loaded[tab] = true;
+
+        } catch (error) {
+
+            loaded[tab] = false;
+
+            console.error(
+                `Failed to load ${tab}:`,
+                error
+            );
+
+            alert(error.message);
+
+        } finally {
+
+            loading[tab] = false;
+
+        }
+
+    }
+
+
+    // Resize charts and geographic map
+
+    await waitForLayout();
 
     window.dispatchEvent(new Event("resize"));
 
-    return;
-  }
+    if (
+        tab === "map" &&
+        document.getElementById("tab-map")
+            .classList.contains("active") &&
+        typeof riskMap !== "undefined" &&
+        riskMap
+    ) {
 
-  if (loading[tab]) return;
+        riskMap.invalidateSize();
 
-  loading[tab] = true;
+        console.log("Map initialized successfully");
 
-  Promise.resolve()
-    .then(() => loaders[tab]())
-    .then(() => {
+        console.log(
+            "Map height:",
+            document.getElementById("risk-map").offsetHeight
+        );
 
-      loaded[tab] = true;
+    }
 
-      window.dispatchEvent(new Event("resize"));
-
-    })
-    .catch((error) => {
-
-      console.error("GLOFNet loading error:", error);
-
-      alert(
-        "Unable to load this dashboard section.\n" +
-        error.message +
-        "\nSelect the tab again to retry."
-      );
-
-    })
-    .finally(() => {
-      loading[tab] = false;
-    });
 }
 
-document.querySelectorAll("nav button")
-  .forEach((button) => {
 
-    button.addEventListener("click", () => {
-      show(button.dataset.tab);
-    });
+// Initialize navigation and event listeners
 
-  });
+function initializeDashboard() {
 
-document.getElementById("run-tests")
-  .addEventListener("click", runTests);
+    document.querySelectorAll("#tabs button[data-tab]")
+        .forEach(button => {
 
-document.getElementById("rerun-eval")
-  .addEventListener("click", rerunEval);
+            button.addEventListener("click", () => {
+                show(button.dataset.tab);
+            });
 
-show(location.hash.slice(1) || "watch");
+        });
+
+    document.getElementById("run-tests")
+        ?.addEventListener("click", runTests);
+
+    document.getElementById("rerun-eval")
+        ?.addEventListener("click", rerunEval);
+
+
+    // Optional analytics refresh
+
+    document.getElementById("refresh-analytics")
+        ?.addEventListener("click", async () => {
+
+            try {
+                await loadAnalytics();
+            } catch (error) {
+                console.error(error);
+                alert(error.message);
+            }
+
+        });
+
+
+    // Open the requested page automatically
+
+    const initialTab =
+        location.hash.slice(1) || "watch";
+
+    show(initialTab);
+
+}
+
+
+// Start only after the HTML is ready
+
+if (document.readyState === "loading") {
+
+    document.addEventListener(
+        "DOMContentLoaded",
+        initializeDashboard
+    );
+
+} else {
+
+    initializeDashboard();
+
+}

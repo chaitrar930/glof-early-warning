@@ -6,8 +6,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="GLOFNet Glacial Risk Intelligence Platform">
   <title>GLOFNet | Glacial Risk Intelligence</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="/styles.css?v=3">
   <script src="/vendor/plotly.min.js"></script>
+  <link
+  rel="stylesheet"
+  href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 </head>
 <body>
 
@@ -33,6 +39,11 @@
     <span class="nav-icon">◈</span>
     Risk Overview
   </button>
+
+  <button data-tab="map">
+  <span class="nav-icon">⌖</span>
+  Geospatial Risk Map
+</button>
 
   <button data-tab="data">
     <span class="nav-icon">▤</span>
@@ -118,6 +129,89 @@
       </div>
     </div>
   </section>
+
+
+<!-- GEOSPATIAL RISK MAP -->
+
+<section id="tab-map" class="tab">
+
+  <div class="page-heading">
+    <div>
+      <div class="eyebrow">GEOSPATIAL INTELLIGENCE</div>
+      <h2>Glacial Lake Risk Explorer</h2>
+      <p>Explore geographic locations and historical lake assessments.</p>
+    </div>
+    <span class="page-tag">Satellite Monitoring</span>
+  </div>
+
+  <div class="notice">
+    Research assessments only. Risk scores are not flood
+    probabilities. Observation dates may vary between lakes.
+  </div>
+
+  <div id="map-kpis" class="kpis"></div>
+
+  <div class="card">
+
+    <h2>Himalayan Lake Monitoring Map</h2>
+
+    <div class="watch-toolbar">
+
+      <input
+        id="map-search"
+        type="search"
+        placeholder="Search lake..."
+      >
+
+      <select id="map-filter">
+        <option value="all">All risk levels</option>
+        <option value="high">High</option>
+        <option value="concern">Concern</option>
+        <option value="watch">Watch</option>
+        <option value="ok">Low</option>
+        <option value="cannot_assess">Cannot assess</option>
+      </select>
+
+      <button id="map-reset" class="primary-btn">
+        Reset View
+      </button>
+
+    </div>
+
+    <div id="map-count" class="result-count"></div>
+
+    <<div id="risk-map" style="height: 520px; width: 100%;"></div>
+
+    <div class="map-legend">
+      <span><i class="dot high"></i> High</span>
+      <span><i class="dot concern"></i> Concern</span>
+      <span><i class="dot watch"></i> Watch</span>
+      <span><i class="dot ok"></i> Low</span>
+      <span><i class="dot unknown"></i> Cannot assess</span>
+    </div>
+
+  </div>
+
+  <div class="grid two">
+
+    <div class="card">
+      <h2>Selected Lake Assessment</h2>
+
+      <div id="map-lake-detail" class="meta">
+        Select a lake marker on the map.
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Historical Risk Trend</h2>
+      <div id="map-history" class="chart"></div>
+    </div>
+
+  </div>
+
+</section>
+
+
 
   <!-- DATA -->
   <section id="tab-data" class="tab">
@@ -210,6 +304,8 @@
   </section>
 </main>
 
-<script src="app.js"></script>
+<script src="/map.js?v=3"></script>
+<script src="/app.js?v=3"></script>
+
 </body>
 </html>

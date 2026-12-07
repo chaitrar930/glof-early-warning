@@ -749,3 +749,120 @@ pre {
     width: 100%;
   }
 }
+/* Geospatial Risk Map */
+
+#risk-map {
+    height: 520px !important;
+    width: 100%;
+    min-height: 520px;
+    display: block;
+    background: #142338;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    z-index: 1;
+}
+
+.map-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    padding: 16px 0;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.map-legend span {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.dot {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+}
+
+.dot.high { background: var(--high); }
+.dot.concern { background: var(--concern); }
+.dot.watch { background: var(--watch); }
+.dot.ok { background: var(--ok); }
+.dot.unknown { background: var(--abst); }
+
+.map-detail-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.map-detail-row strong {
+    color: var(--ink);
+}
+
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+    background: #111d2e;
+    color: #e8eff9;
+}
+
+/* GLOFNet map visibility fix */
+
+.tab {
+    display: none;
+}
+
+.tab.active {
+    display: block;
+}
+
+#tab-map.active {
+    display: block !important;
+}
+
+#risk-map {
+    display: block !important;
+    height: 520px !important;
+    min-height: 520px !important;
+    width: 100%;
+    position: relative;
+    overflow: hidden;
+    background: #142338;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+}
+
+#tab-map .card {
+    min-width: 0;
+}
+
+.leaflet-container {
+    font-family: "Segoe UI", sans-serif;
+}
+/* Permanent map rendering fix */
+
+#tab-map.active {
+    display: block !important;
+}
+
+#risk-map {
+    display: block !important;
+    height: 520px !important;
+    min-height: 520px !important;
+    width: 100%;
+    position: relative;
+    overflow: hidden;
+    border-radius: 12px;
+    background: #142338;
+    z-index: 1;
+}
+
+#tab-map .card {
+    min-width: 0;
+}
+
+.leaflet-container {
+    font-family: "Segoe UI", sans-serif;
+}

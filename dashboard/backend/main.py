@@ -10,12 +10,14 @@ screen can always be traced back to the stage that wrote it.
 """
 import json, os, subprocess, sys, tempfile, time
 import xml.etree.ElementTree as ET
-
+import csv
 import numpy as np
 import pandas as pd
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from pathlib import Path
+from fastapi import HTTPException
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DATA = os.path.join(ROOT, "data")
@@ -30,6 +32,31 @@ BANDS = ["high", "concern", "watch", "ok", "cannot_assess"]
 
 app = FastAPI(title="GEWS Watch Console API", version="2.1.0")
 
+# GLOFNet - Geographic Lake Coordinates API
+@app.get("/map.js", include_in_schema=False)
+def serve_map_js():
+    frontend = Path(__file__).resolve().parents[1] / "frontend"
+
+    return FileResponse(
+        frontend / "map.js",
+        media_type="application/javascript"
+    )
+
+@app.get("/api/coordinates")
+def get_lake_coordinates():
+
+    root = Path(__file__).resolve().parents[2]
+
+    csv_path = root / "data" / "lake_coordinates.csv"
+
+    if not csv_path.exists():
+        raise HTTPException(
+            status_code=404,
+            detail="Lake coordinates dataset not found"
+        )
+
+    with open(csv_path, encoding="utf-8-sig", newline="") as file:
+        return list(csv.DictReader(file))
 
 # ---------- helpers ----------
 
