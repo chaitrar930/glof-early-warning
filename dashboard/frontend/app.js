@@ -524,6 +524,382 @@ async function rerunEval() {
 }
 
 
+// ---------------- GLOFNet Risk Analytics ----------------
+
+async function loadAnalytics() {
+
+    const rows = await api("/api/watchlist");
+
+    const validNumber = value =>
+        value !== null &&
+        value !== undefined &&
+        value !== "" &&
+        Number.isFinite(Number(value));
+
+    const assessed = rows.filter(row =>
+        row.status === "assessed" &&
+        validNumber(row.risk_score)
+    );
+
+    const bands = [
+        "high",
+        "concern",
+        "watch",
+        "ok",
+        "cannot_assess"
+    ];
+
+    const counts = Object.fromEntries(
+        bands.map(band => [
+            band,
+            rows.filter(row => row.band === band).length
+        ])
+    );
+
+
+    // 1. Calculate summary metrics
+
+    const mean = values => values.length
+        ? values.reduce((a, b) => a + b, 0) / values.length
+        : null;
+
+    const averageRisk = mean(
+        assessed.map(r => Number(r.risk_score))
+    );
+
+    const averageVisibility = mean(
+        rows.filter(r => validNumber(r.observability))
+            .map(r => Number(r.observability))
+    );
+
+    kpis("analytics-kpis", [
+
+        [rows.length, "Monitored lakes"],
+
+        [assessed.length, "Assessed lakes"],
+
+        [counts.high, "High risk"],
+
+        [counts.concern, "Concern"],
+
+        [
+            averageRisk === null
+                ? "—"
+                : averageRisk.toFixed(2),
+            "Mean risk score"
+        ],
+
+        [
+            averageVisibility === null
+                ? "—"
+                : `${(averageVisibility * 100).toFixed(1)}%`,
+            "Mean observability"
+        ]
+
+    ]);
+
+
+    // 2. Risk distribution donut chart
+
+    await plot("analytics-distribution", [{
+
+        type: "pie",
+
+        labels: bands.map(b => BAND_LABEL[b]),
+
+        values: bands.map(b => counts[b]),
+
+        hole: 0.65,
+
+        sort: false,
+
+        marker: {
+            colors: bands.map(b => bandColor(b))
+        },
+
+        textinfo: "percent",
+
+        hovertemplate:
+            "%{label}<br>%{value} lakes<extra></extra>"
+
+    }], {
+
+        margin: { l: 20, r: 20, t: 20, b: 45 },
+
+        annotations: [{
+            text: `<b>${rows.length}</b><br>Lakes`,
+            x: 0.5,
+            y: 0.5,
+            showarrow: false,
+            font: { size: 20 }
+        }]
+
+    });
+
+
+    // 3. Top 10 risk ranking
+
+    const ranking = [...assessed]
+        .sort((a, b) => b.risk_score - a.risk_score)
+        .slice(0, 10)
+        .reverse();
+
+    await plot("analytics-ranking", [{
+
+        type: "bar",
+
+        orientation: "h",
+
+        x: ranking.map(r => Number(r.risk_score)),
+
+        y: ranking.map(r =>
+            r.lake.replaceAll("_", " ")
+        ),
+
+        marker: {
+            color: ranking.map(r => bandColor(r.band))
+        },
+
+        text: ranking.map(r =>
+            Number(r.risk_score).toFixed(2)
+        ),
+
+        textposition: "auto",
+
+        hovertemplate:
+            "%{y}<br>Risk score: %{x:.2f}<extra></extra>"
+
+    }], {
+
+        margin: { l: 150, r: 25, t: 15, b: 45 },
+
+        xaxis: {
+            title: "Risk score",
+            range: [0, 1.05],
+            gridcolor: css("--line")
+        }
+
+    });
+
+
+    // 4. Risk driver frequency analysis
+
+    const driverCounts = new Map();
+
+    assessed.forEach(row => {
+
+        const drivers = String(row.driver || "")
+            .split(/\s*[·,;]\s*/)
+            .map(driver => driver.trim())
+            .filter(Boolean);
+
+        new Set(drivers).forEach(driver => {
+
+            driverCounts.set(
+                driver,
+                (driverCounts.get(driver) || 0) + 1
+            );
+
+        });
+
+    });
+
+    const drivers = [...driverCounts.entries()]
+        .sort((a, b) => a[1] - b[1]);
+
+    await plot("analytics-drivers", [{
+
+        type: "bar",
+
+        orientation: "h",
+
+        y: drivers.map(item => item[0]),
+
+        x: drivers.map(item => item[1]),
+
+        marker: {
+            color: css("--accent")
+        },
+
+        text: drivers.map(item => item[1]),
+
+        textposition: "auto"
+
+    }], {
+
+        margin: { l: 130, r: 25, t: 15, b: 45 },
+
+        xaxis: {
+            title: "Number of lakes reporting driver",
+            gridcolor: css("--line")
+        }
+
+    });
+
+
+    // 5. Observability versus risk score
+
+    const scatterRows = assessed.filter(row =>
+        validNumber(row.observability)
+    );
+
+    const traces = bands
+        .filter(band => band !== "cannot_assess")
+        .map(band => {
+
+            const group = scatterRows.filter(
+                row => row.band === band
+            );
+
+            return {
+
+                type: "scatter",
+
+                mode: "markers",
+
+                name: BAND_LABEL[band],
+
+                x: group.map(r =>
+                    Number(r.observability) * 100
+                ),
+
+                y: group.map(r =>
+                    Number(r.risk_score)
+                ),
+
+                text: group.map(r => r.lake),
+
+                marker: {
+                    size: 10,
+                    color: bandColor(band),
+                    opacity: 0.85
+                },
+
+                hovertemplate:
+                    "%{text}<br>" +
+                    "Visibility: %{x:.1f}%<br>" +
+                    "Risk score: %{y:.2f}<extra></extra>"
+
+            };
+
+        });
+
+    await plot("analytics-visibility", traces, {
+
+        xaxis: {
+            title: "Observability (%)",
+            range: [0, 105],
+            gridcolor: css("--line")
+        },
+
+        yaxis: {
+            title: "Risk score",
+            range: [0, 1.05],
+            gridcolor: css("--line")
+        }
+
+    });
+
+
+    // 6. Observation freshness monitoring
+
+    const dates = rows
+        .map(row => Date.parse(row.date))
+        .filter(Number.isFinite);
+
+    const referenceDate = dates.length
+        ? Math.max(...dates)
+        : null;
+
+    document.getElementById(
+        "analytics-reference"
+    ).textContent = referenceDate === null
+
+        ? "No valid observation dates available."
+
+        : "Newest available observation: " +
+            new Date(referenceDate)
+                .toISOString().slice(0, 10);
+
+
+    const freshness = rows.map(row => {
+
+        const observation = Date.parse(row.date);
+
+        const age =
+            referenceDate !== null &&
+            Number.isFinite(observation)
+
+                ? Math.floor(
+                    (referenceDate - observation) / 86400000
+                )
+
+                : null;
+
+        return {
+
+            lake: row.lake,
+
+            date: row.date,
+
+            band: row.band,
+
+            age_days: age,
+
+            freshness: age === null
+
+                ? "Unknown"
+
+                : age === 0
+
+                    ? "Newest"
+
+                    : age <= 20
+
+                        ? "Within 20 days"
+
+                        : "Older than 20 days"
+
+        };
+
+    }).sort((a, b) =>
+        (b.age_days ?? -1) - (a.age_days ?? -1)
+    );
+
+
+    table("analytics-freshness", freshness, [
+
+        {
+            key: "lake",
+            label: "Lake"
+        },
+
+        {
+            key: "date",
+            label: "Observation date"
+        },
+
+        {
+            key: "band",
+            label: "Risk category",
+            render: v => pill(v, BAND_LABEL[v] || v)
+        },
+
+        {
+            key: "age_days",
+            label: "Relative age (days)"
+        },
+
+        {
+            key: "freshness",
+            label: "Freshness status"
+        }
+
+    ]);
+
+}
+
+
 // ---------------- GLOFNet Navigation ----------------
 
 

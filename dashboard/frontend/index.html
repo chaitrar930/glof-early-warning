@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="GLOFNet Glacial Risk Intelligence Platform">
   <title>GLOFNet | Glacial Risk Intelligence</title>
-  <link rel="stylesheet" href="/styles.css?v=3">
+  <link rel="stylesheet" href="/styles.css?v=4">
   <script src="/vendor/plotly.min.js"></script>
   <link
   rel="stylesheet"
@@ -43,6 +43,11 @@
   <button data-tab="map">
   <span class="nav-icon">⌖</span>
   Geospatial Risk Map
+</button>
+
+  <button data-tab="analytics">
+  <span class="nav-icon">▥</span>
+  Risk Analytics
 </button>
 
   <button data-tab="data">
@@ -213,6 +218,83 @@
 
 
 
+<!-- GLOFNET RISK ANALYTICS -->
+
+<section id="tab-analytics" class="tab">
+
+  <div class="page-heading">
+    <div>
+      <div class="eyebrow">ANALYTICAL INTELLIGENCE</div>
+      <h2>Risk Analytics Dashboard</h2>
+      <p>
+        Analyse glacial lake assessments, anomaly
+        drivers and observation quality.
+      </p>
+    </div>
+
+    <button id="refresh-analytics" class="primary-btn">
+      Refresh Analytics
+    </button>
+  </div>
+
+  <div class="notice">
+    Research assessments only. Risk scores are not flood
+    probabilities. Observation dates may differ between lakes.
+  </div>
+
+  <div id="analytics-kpis" class="kpis"></div>
+
+  <div class="grid two">
+
+    <div class="card">
+      <h2>Lake Risk Distribution</h2>
+      <div id="analytics-distribution" class="chart"></div>
+    </div>
+
+    <div class="card">
+      <h2>Top 10 Assessed Lakes</h2>
+      <div id="analytics-ranking" class="chart"></div>
+    </div>
+
+  </div>
+
+  <div class="grid two">
+
+    <div class="card">
+      <h2>Reported Risk Drivers</h2>
+      <p class="hint">
+        Frequency of anomaly drivers across assessed lakes.
+      </p>
+      <div id="analytics-drivers" class="chart"></div>
+    </div>
+
+    <div class="card">
+      <h2>Observability vs Risk Score</h2>
+      <div id="analytics-visibility" class="chart"></div>
+    </div>
+
+  </div>
+
+  <div class="card">
+
+    <h2>Observation Freshness</h2>
+
+    <p class="hint">
+      Observation age relative to the newest available
+      watch-list observation.
+    </p>
+
+    <div id="analytics-reference" class="meta"></div>
+
+    <div class="table-wrap">
+      <table id="analytics-freshness"></table>
+    </div>
+
+  </div>
+
+</section>
+
+
   <!-- DATA -->
   <section id="tab-data" class="tab">
     <div id="data-kpis" class="kpis"></div>
@@ -305,7 +387,7 @@
 </main>
 
 <script src="/map.js?v=3"></script>
-<script src="/app.js?v=3"></script>
+<script src="/app.js?v=4"></script>
 
 </body>
 </html>

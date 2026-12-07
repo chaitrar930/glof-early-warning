@@ -866,3 +866,58 @@ pre {
 .leaflet-container {
     font-family: "Segoe UI", sans-serif;
 }
+
+
+/* ======================================
+   GLOFNet Risk Analytics
+   ====================================== */
+
+#analytics-kpis .kpi:nth-child(2) .v {
+    color: #34d399;
+}
+
+#analytics-kpis .kpi:nth-child(3) .v {
+    color: #f87171;
+}
+
+#analytics-kpis .kpi:nth-child(4) .v {
+    color: #fb923c;
+}
+
+#analytics-kpis .kpi:nth-child(5) .v {
+    color: #a5b4fc;
+}
+
+#analytics-kpis .kpi:nth-child(6) .v {
+    color: #67e8f9;
+}
+
+#tab-analytics .card {
+    min-width: 0;
+    overflow: hidden;
+}
+
+#tab-analytics .chart {
+    width: 100%;
+    min-height: 340px;
+}
+
+#analytics-reference {
+    padding: 12px 0;
+    color: var(--accent);
+    font-weight: 600;
+}
+
+#analytics-freshness td:nth-child(4) {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+#analytics-freshness tbody tr:hover {
+    background: rgba(34, 211, 238, 0.06);
+}
+
+#refresh-analytics:disabled {
+    opacity: 0.5;
+    cursor: wait;
+}
