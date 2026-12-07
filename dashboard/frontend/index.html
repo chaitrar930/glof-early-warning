@@ -1,38 +1,114 @@
+
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>GEWS Watch Console</title>
+  <meta name="description" content="GLOFNet Glacial Risk Intelligence Platform">
+  <title>GLOFNet | Glacial Risk Intelligence</title>
   <link rel="stylesheet" href="styles.css">
   <script src="/vendor/plotly.min.js"></script>
 </head>
 <body>
+
 <header>
   <div class="brand">
-    <h1>GEWS Watch Console</h1>
-    <span class="sub">Glacial Lake Outburst Flood Early-Warning · decision support only</span>
+    <div class="brand-logo">G</div>
+    <div>
+      <h1>GLOF<span>Net</span></h1>
+      <span class="sub">Glacial Risk Intelligence Platform</span>
+    </div>
   </div>
-  <div id="versions" class="versions"></div>
+
+  <div class="header-right">
+    <span class="research-badge">● Research Mode</span>
+    <div id="versions" class="versions"></div>
+  </div>
 </header>
 
 <nav id="tabs">
-  <button data-tab="watch" class="active">Watch-list</button>
-  <button data-tab="data">Data</button>
-  <button data-tab="model">Modelling</button>
-  <button data-tab="eval">Evaluation</button>
-  <button data-tab="tests">Testing</button>
+  <div class="nav-heading">WORKSPACE</div>
+
+  <button data-tab="watch" class="active">
+    <span class="nav-icon">◈</span>
+    Risk Overview
+  </button>
+
+  <button data-tab="data">
+    <span class="nav-icon">▤</span>
+    Data Intelligence
+  </button>
+
+  <div class="nav-heading">ARTIFICIAL INTELLIGENCE</div>
+
+  <button data-tab="model">
+    <span class="nav-icon">◎</span>
+    Model Insights
+  </button>
+
+  <button data-tab="eval">
+    <span class="nav-icon">▥</span>
+    Model Evaluation
+  </button>
+
+  <div class="nav-heading">INFRASTRUCTURE</div>
+
+  <button data-tab="tests">
+    <span class="nav-icon">⚙</span>
+    System Health
+  </button>
+
+  <div class="sidebar-footer">
+    <strong>GLOFNet v1.0</strong>
+    <p>Environmental Intelligence</p>
+    <p>Decision support only</p>
+  </div>
 </nav>
 
 <main>
+
   <!-- WATCH-LIST -->
   <section id="tab-watch" class="tab active">
+    <div class="page-heading">
+  <div>
+    <div class="eyebrow">ENVIRONMENTAL INTELLIGENCE</div>
+    <h2>Glacial Risk Overview</h2>
+    <p>Satellite-derived observations and machine learning assessments of Himalayan glacial lakes.</p>
+  </div>
+  <span class="page-tag">Research Dashboard</span>
+</div>
     <div class="notice">This system never issues a public alert. <b>Cannot assess</b> means the lake
       was not visible — it does <b>not</b> mean safe.</div>
     <div id="watch-kpis" class="kpis"></div>
     <div class="grid two">
       <div class="card">
-        <h2>Ranked watch-list (latest window per lake)</h2>
+        <h2>Lake Risk Monitoring</h2>
+
+<div class="watch-toolbar">
+
+  <input
+    type="search"
+    id="watch-search"
+    placeholder="Search lake name..."
+    aria-label="Search lake name"
+  >
+
+  <select id="watch-filter" aria-label="Filter risk status">
+    <option value="all">All risk levels</option>
+    <option value="high">High</option>
+    <option value="concern">Concern</option>
+    <option value="watch">Watch</option>
+    <option value="ok">Low</option>
+    <option value="cannot_assess">Cannot assess</option>
+  </select>
+
+  <button id="export-watch" class="primary-btn">
+    Export CSV
+  </button>
+
+</div>
+
+<div id="watch-count" class="result-count"></div>
         <div class="table-wrap"><table id="watch-table"></table></div>
       </div>
       <div class="card">

@@ -72,33 +72,222 @@ function thresholdShapes(axis = "y") {
   }));
 }
 
-// ---------------- Watch-list ----------------
-async function loadWatch() {
-  const [s, wl] = await Promise.all([api("/api/summary"), api("/api/watchlist")]);
-  STATE.thresholds = s.thresholds;
-  document.getElementById("versions").innerHTML =
-    `model <b>${s.model_version}</b> · data <b>${s.data_version}</b><br>outputs updated ${s.outputs_updated.models}`;
-  const b = s.latest_bands;
-  kpis("watch-kpis", [
-    [s.n_lakes, "lakes monitored"], [b.high, "High (≥0.85)"], [b.concern, "Concern (≥0.70)"],
-    [b.watch, "Watch (≥0.50)"], [b.ok, "Low"], [b.cannot_assess, "Cannot assess"],
-    [s.n_windows.toLocaleString(), `windows ${s.date_range[0]} → ${s.date_range[1]}`],
-  ]);
-  table("watch-table", wl, [
-    { key: "lake", label: "Lake" },
-    { key: "band", label: "Status", render: (v) => pill(v, BAND_LABEL[v] || v) },
-    { key: "risk_score", label: "Risk", digits: 2 },
-    { key: "driver", label: "Driver (why)" },
-    { key: "observability", label: "Visible", render: (v) => v == null ? "—" : `${Math.round(v * 100)}%` },
-    { key: "date", label: "Window" },
-  ], { key: "lake", onClick: (lake) => { document.getElementById("lake-select").value = lake; loadLake(lake); } });
 
+// ---------------- GLOFNet Risk Monitoring ----------------
+
+async function loadWatch() {
+
+  const [s, wl] = await Promise.all([
+    api("/api/summary"),
+    api("/api/watchlist")
+  ]);
+
+  STATE.thresholds = s.thresholds;
+
+  document.getElementById("versions").textContent =
+    `Model ${s.model_version} · Data ${s.data_version} · Updated ${s.outputs_updated.models}`;
+
+  const b = s.latest_bands;
+
+  kpis("watch-kpis", [
+    [s.n_lakes, "Monitored lakes"],
+    [b.high ?? 0, "High risk"],
+    [b.concern ?? 0, "Concern"],
+    [b.watch ?? 0, "Watch status"],
+    [b.ok ?? 0, "Low risk"],
+    [b.cannot_assess ?? 0, "Cannot assess"],
+    [s.n_windows.toLocaleString(), "Observation windows"]
+  ]);
+
+  const search = document.getElementById("watch-search");
+  const filter = document.getElementById("watch-filter");
+  const count = document.getElementById("watch-count");
+  const exportBtn = document.getElementById("export-watch");
   const sel = document.getElementById("lake-select");
-  sel.innerHTML = wl.map((r) => `<option>${r.lake}</option>`).join("");
-  sel.onchange = () => loadLake(sel.value);
-  sel.value = wl[0].lake;
-  loadLake(wl[0].lake);
+
+  let filteredRows = [...wl];
+
+  const columns = [
+    {
+      key: "lake",
+      label: "Lake name"
+    },
+    {
+      key: "band",
+      label: "Risk status",
+      render: (v) => pill(v, BAND_LABEL[v] || v)
+    },
+    {
+      key: "risk_score",
+      label: "Risk score",
+      digits: 2
+    },
+    {
+      key: "driver",
+      label: "Risk driver"
+    },
+    {
+      key: "observability",
+      label: "Visibility",
+      render: (v) =>
+        v == null ? "—" : `${Math.round(v * 100)}%`
+    },
+    {
+      key: "date",
+      label: "Observation date"
+    }
+  ];
+
+  function highlightSelected() {
+    document.querySelectorAll("#watch-table tbody tr")
+      .forEach((row) => {
+        row.classList.toggle(
+          "selected",
+          row.dataset.key === sel.value
+        );
+      });
+  }
+
+  function openLake(lake) {
+    if (!lake) return;
+
+    sel.value = lake;
+    highlightSelected();
+
+    loadLake(lake).catch((err) => {
+      document.getElementById("lake-meta").textContent =
+        `Unable to load lake details: ${err.message}`;
+    });
+  }
+
+  function renderWatchTable() {
+
+    const query = search.value.trim().toLowerCase();
+    const risk = filter.value;
+
+    filteredRows = wl.filter((row) => {
+
+      const matchesSearch = String(row.lake)
+        .replaceAll("_", " ")
+        .toLowerCase()
+        .includes(query.replaceAll("_", " "));
+
+      const matchesRisk =
+        risk === "all" || row.band === risk;
+
+      return matchesSearch && matchesRisk;
+    });
+
+    count.textContent =
+      `Showing ${filteredRows.length} of ${wl.length} lakes`;
+
+    exportBtn.disabled = filteredRows.length === 0;
+
+    if (filteredRows.length === 0) {
+
+      document.getElementById("watch-table").innerHTML =
+        `<tbody>
+          <tr>
+            <td class="empty-state" colspan="6">
+              No lakes match your search or filter.
+            </td>
+          </tr>
+        </tbody>`;
+
+      return;
+    }
+
+    table("watch-table", filteredRows, columns, {
+      key: "lake",
+      onClick: openLake
+    });
+
+    highlightSelected();
+  }
+
+  // Search and category filters
+
+  search.oninput = renderWatchTable;
+  filter.onchange = renderWatchTable;
+
+  // Lake selector
+
+  sel.replaceChildren(
+    ...wl.map((r) => new Option(
+      r.lake.replaceAll("_", " "),
+      r.lake
+    ))
+  );
+
+  sel.onchange = () => openLake(sel.value);
+
+  // Download current filtered assessments
+
+  exportBtn.onclick = () => {
+
+    const headers = [
+      "lake",
+      "band",
+      "risk_score",
+      "driver",
+      "observability",
+      "date"
+    ];
+
+    const escapeCSV = (value) => {
+
+      let text = String(value ?? "");
+
+      // Prevent spreadsheet formula injection
+      if (
+        typeof value === "string" &&
+        /^[\s]*[=+\-@]/.test(text)
+      ) {
+        text = "'" + text;
+      }
+
+      return `"${text.replaceAll('"', '""')}"`;
+    };
+
+    const csv = [
+      headers.join(","),
+      ...filteredRows.map((row) =>
+        headers.map((key) =>
+          escapeCSV(row[key])
+        ).join(",")
+      )
+    ].join("\r\n");
+
+    const blob = new Blob(
+      ["\uFEFF", csv],
+      { type: "text/csv;charset=utf-8;" }
+    );
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download =
+      `glofnet_assessments_${new Date()
+        .toISOString().slice(0, 10)}.csv`;
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  renderWatchTable();
+
+  if (wl.length > 0) {
+    openLake(wl[0].lake);
+  } else {
+    document.getElementById("lake-meta").textContent =
+      "No lake assessments are available.";
+  }
 }
+
 
 async function loadLake(lake) {
   const rows = await api(`/api/lakes/${lake}/scores`);
@@ -334,17 +523,116 @@ async function rerunEval() {
   btn.disabled = false;
 }
 
-// ---------------- tabs ----------------
-const loaders = { watch: loadWatch, data: loadData, model: loadModel, eval: loadEval, tests: runTests };
+
+// ---------------- GLOFNet Navigation ----------------
+
+const loaders = {
+
+  watch: loadWatch,
+
+  data: loadData,
+
+  model: loadModel,
+
+  eval: loadEval,
+
+  tests: async () => {
+    const status =
+      document.getElementById("tests-status");
+
+    if (!status.textContent.trim()) {
+      status.textContent =
+        "Click Run test suite to check system health.";
+    }
+  }
+
+};
+
 const loaded = {};
+const loading = {};
+
 function show(tab) {
-  document.querySelectorAll("nav button").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
-  document.querySelectorAll(".tab").forEach((s) => s.classList.toggle("active", s.id === `tab-${tab}`));
-  if (!loaded[tab]) { loaded[tab] = true; loaders[tab]().catch((e) => alert(e)); }
-  else window.dispatchEvent(new Event("resize"));
+
+  if (!Object.hasOwn(loaders, tab)) {
+    tab = "watch";
+  }
+
+  document.querySelectorAll("nav button")
+    .forEach((button) => {
+
+      const active = button.dataset.tab === tab;
+
+      button.classList.toggle("active", active);
+
+      if (active) {
+        button.setAttribute("aria-current", "page");
+      } else {
+        button.removeAttribute("aria-current");
+      }
+
+    });
+
+  document.querySelectorAll(".tab")
+    .forEach((section) => {
+
+      section.classList.toggle(
+        "active",
+        section.id === `tab-${tab}`
+      );
+
+    });
+
   history.replaceState(null, "", `#${tab}`);
+
+  if (loaded[tab]) {
+
+    window.dispatchEvent(new Event("resize"));
+
+    return;
+  }
+
+  if (loading[tab]) return;
+
+  loading[tab] = true;
+
+  Promise.resolve()
+    .then(() => loaders[tab]())
+    .then(() => {
+
+      loaded[tab] = true;
+
+      window.dispatchEvent(new Event("resize"));
+
+    })
+    .catch((error) => {
+
+      console.error("GLOFNet loading error:", error);
+
+      alert(
+        "Unable to load this dashboard section.\n" +
+        error.message +
+        "\nSelect the tab again to retry."
+      );
+
+    })
+    .finally(() => {
+      loading[tab] = false;
+    });
 }
-document.querySelectorAll("nav button").forEach((b) => b.addEventListener("click", () => show(b.dataset.tab)));
-document.getElementById("run-tests").addEventListener("click", runTests);
-document.getElementById("rerun-eval").addEventListener("click", rerunEval);
-show(location.hash.slice(1) in loaders ? location.hash.slice(1) : "watch");
+
+document.querySelectorAll("nav button")
+  .forEach((button) => {
+
+    button.addEventListener("click", () => {
+      show(button.dataset.tab);
+    });
+
+  });
+
+document.getElementById("run-tests")
+  .addEventListener("click", runTests);
+
+document.getElementById("rerun-eval")
+  .addEventListener("click", rerunEval);
+
+show(location.hash.slice(1) || "watch");
