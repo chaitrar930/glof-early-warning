@@ -215,8 +215,6 @@ The `GLOFNet CI` workflow installs dependencies, checks source syntax, runs test
 
 ## Credits and contributions
 
-**Original project:** [GEWS — Glacial Early Warning System](https://github.com/Brijesh-001/glof-early-warning), by Aman Kumar, Keerti T Naik, Hitesh Jain, Brijesh Niranjan K, and Chaitra R, Department of Artificial Intelligence and Machine Learning, Dayananda Sagar College of Engineering, Bengaluru, India.
-
 **GLOFNet extension — Chaitra R:** responsive dashboard and filtering/export features, geographic explorer, watch-list analytics, data quality module, SQLite research event management, integration tests, Docker packaging and CI workflow. The inherited dataset and machine learning pipeline remain credited to the original team. AI-assisted development was used in implementing and documenting the extension.
 
 ## Permissions
